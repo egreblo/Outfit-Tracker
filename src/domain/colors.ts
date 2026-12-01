@@ -57,6 +57,22 @@ export function colorDistance(hexA: string, hexB: string): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
+/** Ispod ove zasićenosti (Lab chroma) boja se smatra neutralnom. */
+const NEUTRAL_CHROMA = 12;
+
+/**
+ * Razlika boja za prepoznavanje odjeće sa slike. Osvjetljenje na fotografiji uvijek se razlikuje od
+ * osvjetljenja na slici komada, pa se svjetlina računa s manjom težinom, a nijansa i zasićenost s punom.
+ * Neutralne boje (bijela, siva, crna) razlikuju se gotovo samo po svjetlini, pa tamo svjetlina ostaje važna.
+ */
+export function matchDistance(hexA: string, hexB: string): number {
+  const a = rgbToLab(...hexToRgb(hexA));
+  const b = rgbToLab(...hexToRgb(hexB));
+  const chroma = Math.max(Math.hypot(a[1], a[2]), Math.hypot(b[1], b[2]));
+  const lightnessWeight = chroma < NEUTRAL_CHROMA ? 0.9 : 0.5;
+  return Math.hypot(lightnessWeight * (a[0] - b[0]), a[1] - b[1], a[2] - b[2]);
+}
+
 /** Najbliža imenovana boja zadanom heksu. */
 export function nearestColorName(hex: string): ColorName {
   let best: ColorName = 'gray';

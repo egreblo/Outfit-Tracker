@@ -13,20 +13,28 @@ interface PageHeaderProps {
   title: string;
   /** Poveznica za strelicu "natrag" (ako je zadana). */
   backTo?: string;
+  /** Umjesto poveznice: strelica "natrag" koja poziva funkciju (npr. povratak na prethodni korak istog ekrana). */
+  onBack?: () => void;
   /** Mali tekst iznad naslova (npr. datum). */
   eyebrow?: string;
   action?: ReactNode;
   size?: 'xl' | 'lg';
 }
 
-export function PageHeader({ title, backTo, eyebrow, action, size = 'xl' }: PageHeaderProps) {
+export function PageHeader({ title, backTo, onBack, eyebrow, action, size = 'xl' }: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.headerMain}>
-        {backTo && (
+        {backTo ? (
           <Link to={backTo} aria-label="Natrag" className={styles.back}>
             <Icon name="back" size={24} />
           </Link>
+        ) : (
+          onBack && (
+            <button type="button" aria-label="Natrag" className={styles.back} onClick={onBack}>
+              <Icon name="back" size={24} />
+            </button>
+          )
         )}
         <div className={styles.headerTitle}>
           {eyebrow && <span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>{eyebrow}</span>}

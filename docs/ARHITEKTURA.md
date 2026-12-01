@@ -65,6 +65,34 @@ SnimanjePage      stanje i tok: kamera → obrada → čarobnjak → spremanje �
 Faza (kamera / obrada / čarobnjak) se izvodi iz stanja (`captured`, `shot`), nema posebnog "stroja stanja".
 Kamera se pokreće samo dok je `CameraView` prikazan, pa se gasi sama pri prelasku na čarobnjak.
 
+### Prepoznavanje outfita sa slike (`features/outfit/`)
+
+```
+OutfitPage          tok: slikanje → obrada → potvrda (→ zamjena) → spremanje nošenja
+  CaptureView       "Slikaj" (kamera uređaja) ili "Iz galerije"
+  ProcessingView    prikaz dok model radi (pri prvom korištenju i preuzimanje modela)
+  ConfirmView       "Je li ovo točno?": prepoznati komadi, potvrda ili zamjena
+  SwapView          "Zamijeni komad": najsličniji iz ormara, pretraga, cijeli ormar
+  outfit.ts         ČISTA logika redaka (odabir, uklanjanje, ručno dodavanje) i bodovanje točnosti (+ test)
+  recognitionLog.ts dnevnik točnosti na ovom uređaju (localStorage)
+```
+
+1. `vision.detectGarments(slika)` (port `VisionService`; adapter `services/vision/garmentDetection.worker.ts`).
+   Model SegFormer razvrsta piksele (gornji dio, hlače, obuća…), a za svaki dio vraća površinu,
+   dominantne boje i izrezani isječak. Slika se prije analize smanji (`downscale`) i vraća se
+   zajedno s rezultatom, pa je ista slika ona koja se prikazuje i (po želji) sprema.
+2. `domain/recognition.ts` (čista logika) za svaki dio bira komade koji dolaze u obzir
+   (`PART_ACCEPTS`) i slaže ih po sličnosti boje (`matchDistance`, u Labu s blažom težinom
+   svjetline). Prijedlog je "siguran" ili traži potvrdu (`SURE_MAX_DISTANCE`, `SURE_MIN_MARGIN`).
+3. Korisnik potvrđuje ili zamjenjuje komade, a `useLogWear` sprema nošenje (`source: 'photo'`).
+   Slika se sprema samo ako je u profilu uključeno "Čuvaj slike outfita".
+
+**Točnost se mjeri:** nakon svake potvrde zapiše se koliko je prijedloga bilo točno (prvi prijedlog /
+među prva tri / dijelovi koje je trebalo dodati ručno), a Potvrda prikazuje zbroj ("dosad točno 8 od 11").
+Za sad se uspoređuju samo boje, pa slični komadi (dvije crne majice) i slojevi (jakna preko majice)
+traže potvrdu. Ako točnost nije dovoljna, sljedeći korak je usporedba izgleda (npr. vektori slika)
+umjesto same boje — mijenja se samo `rankItems` u domeni.
+
 ## Recepti: "kako dodati…"
 
 **Novu vrstu odjeće (npr. "pregača")**
@@ -92,6 +120,12 @@ Kamera se pokreće samo dok je `CameraView` prikazan, pa se gasi sama pri prelas
    odlučuje za koje vrste vrijedi); po potrebi dodaj oznaku u `summaryChips()`; dopiši test.
 2. `features/snimanje/WizardSteps.tsx`: komponenta koraka (dobiva vrijednosti i funkcije za promjenu).
 3. `features/snimanje/DetailsWizard.tsx`: jedan red `{step === '…' && <…Step … />}`.
+
+**Podesiti ili zamijeniti prepoznavanje outfita**
+- Osjetljivost ("siguran" prijedlog, kazne za sporedne boje, najmanja površina dijela): konstante na vrhu `domain/recognition.ts` (+ testovi).
+- Drugi model: `MODEL_ID` i `LABEL_TO_PART` (što model zove pojedini dio) u `services/vision/garmentDetection.worker.ts`.
+- Novi dio odjeće (npr. torba): `GARMENT_PARTS` i `PART_ACCEPTS` u domeni, `partLabel`/`partQuestion` u `i18n/hr.ts`
+  (TypeScript ne da dalje dok ih ne dodaš) i oznaka u `LABEL_TO_PART`.
 
 **Novu vanjsku uslugu (npr. drugi API za prognozu)**
 1. Sučelje u `domain/ports.ts` (ili postojeće).
@@ -126,6 +160,9 @@ Kamera se pokreće samo dok je `CameraView` prikazan, pa se gasi sama pri prelas
 - **Supabase PKCE** tok prijave: poveznice iz e-pošte vraćaju `?code=…`, a ne `#…`, pa se ne sudaraju s HashRouterom.
 - **Uklanjanje pozadine** koristi `AutoModel` + `AutoProcessor` (kao kartica modela RMBG-1.4), a ne
   `pipeline('background-removal')`: pipeline odbija taj model zbog neobičnog `model_type` u njegovom config.json.
+- **Dva ML modela, dva workera** (`backgroundRemoval.worker.ts`, `garmentDetection.worker.ts`) s istim protokolom poruka;
+  `workerClient.ts` je zajednički "klijent" koji ih lijeno pokreće. Modeli se preuzimaju pri prvom korištenju (~44 MB odnosno ~28 MB)
+  i pamte u pregledniku. Licence modela su u README-u.
 - **Kamera uživo** traži https (ili localhost) i dopuštenje korisnika; ako nije dostupna, okidač otvara kameru uređaja (`<input capture>`).
 - **Datumi** su tekst `"YYYY-MM-DD"` (lokalni dan), a "danas" se funkcijama domene uvijek prosljeđuje — zato su deterministične.
 - **Cijene** su cijeli brojevi u centima (nema grešaka zaokruživanja).

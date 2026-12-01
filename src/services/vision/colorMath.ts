@@ -46,8 +46,9 @@ function collectPixels(data: Uint8ClampedArray, width: number, height: number): 
   return foreground.length >= all.length * 0.05 ? foreground : all;
 }
 
-function kmeansLargestCluster(pixels: Rgb[], k = 3, iterations = 8): Rgb {
-  if (pixels.length === 0) return [128, 128, 128];
+/** K-means nad pikselima: središta skupina i koliko piksela pripada kojoj. */
+function kmeans(pixels: Rgb[], k = 3, iterations = 8): { centers: Rgb[]; counts: number[] } {
+  if (pixels.length === 0) return { centers: [[128, 128, 128]], counts: [0] };
   // Početni centri: piksele razmaknute po svjetlini.
   const sorted = [...pixels].sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]));
   let centers: Rgb[] = Array.from({ length: k }, (_, i) => sorted[Math.floor(((i + 0.5) / k) * sorted.length)] as Rgb);
@@ -75,12 +76,30 @@ function kmeansLargestCluster(pixels: Rgb[], k = 3, iterations = 8): Rgb {
     counts = sums.map((s) => s[3] as number);
     centers = sums.map((s, c) => ((s[3] as number) > 0 ? [(s[0] as number) / (s[3] as number), (s[1] as number) / (s[3] as number), (s[2] as number) / (s[3] as number)] : (centers[c] as Rgb)) as Rgb);
   }
-  const largest = counts.indexOf(Math.max(...counts));
-  return centers[largest] as Rgb;
+  return { centers, counts };
 }
 
 /** RGBA podaci (npr. iz canvasa) -> dominantna boja kao heks. */
 export function dominantColorHex(data: Uint8ClampedArray, width: number, height: number): string {
-  const [r, g, b] = kmeansLargestCluster(collectPixels(data, width, height));
+  const { centers, counts } = kmeans(collectPixels(data, width, height));
+  const [r, g, b] = centers[counts.indexOf(Math.max(...counts))] as Rgb;
   return rgbToHex(r, g, b);
+}
+
+export interface ColorShare {
+  hex: string;
+  /** Udio piksela te boje među promatranim pikselima (0–1). */
+  share: number;
+}
+
+/** Do `k` dominantnih boja, najzastupljenija prva (npr. jakna i majica ispod nje na istom isječku). */
+export function dominantColors(data: Uint8ClampedArray, width: number, height: number, k = 3): ColorShare[] {
+  const pixels = collectPixels(data, width, height);
+  if (pixels.length === 0) return [];
+  const { centers, counts } = kmeans(pixels, k);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  return centers
+    .map((center, i) => ({ hex: rgbToHex(...center), share: (counts[i] ?? 0) / total }))
+    .filter((color) => color.share > 0)
+    .sort((a, b) => b.share - a.share);
 }

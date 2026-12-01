@@ -2,60 +2,35 @@
  * VisionService: implementacija porta iz domene.
  *  - dominantColor: canvas + k-means (bez ML modela, brzo)
  *  - removeBackground: ML model u Web Workeru (lijeno se pokreće pri prvom korištenju)
- * Ako ML ne uspije (nema mreže za preuzimanje modela, nepodržan preglednik…),
- * vraća se izvorna slika — spremanje komada zbog toga nikad ne smije pasti.
+ *  - detectGarments: ML model (segmentacija odjeće) u zasebnom Web Workeru
+ * Ako uklanjanje pozadine ne uspije (nema mreže za preuzimanje modela, nepodržan preglednik…),
+ * vraća se izvorna slika — spremanje komada zbog toga nikad ne smije pasti. Prepoznavanje odjeće,
+ * naprotiv, javlja grešku, jer bez njega nema rezultata koji bi se mogao prikazati.
  */
-import { nearestColorName, type ColorSample, type VisionService } from '@/domain';
+import { nearestColorName, type ColorSample, type DetectedGarment, type VisionService } from '@/domain';
 import { dominantColorHex } from './colorMath';
 import { downscale, sampleImageData, trimTransparent } from './imageUtils';
-import type { WorkerRequest, WorkerResponse } from './backgroundRemoval.worker';
+import { createWorkerClient } from './workerClient';
 
-/** Dulja stranica slike koju šaljemo modelu (manje = brže). */
+/** Dulja stranica slike koju šaljemo modelu za uklanjanje pozadine (manje = brže). */
 const MODEL_INPUT_MAX_SIDE = 1024;
+/** Dulja stranica slike osobe za prepoznavanje odjeće (veća slika samo troši memoriju). */
+const OUTFIT_MAX_SIDE = 640;
 
 export function createVisionService(): VisionService {
-  let worker: Worker | null = null;
-  let nextId = 1;
-  const pending = new Map<number, { resolve: (image: Blob) => void; reject: (error: Error) => void; onProgress?: (percent: number) => void }>();
-
-  function getWorker(): Worker {
-    if (worker) return worker;
-    worker = new Worker(new URL('./backgroundRemoval.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-      const message = event.data;
-      const job = pending.get(message.id);
-      if (!job) return;
-      if (message.type === 'progress') job.onProgress?.(message.percent);
-      else if (message.type === 'done') {
-        pending.delete(message.id);
-        job.resolve(message.image);
-      } else {
-        pending.delete(message.id);
-        job.reject(new Error(message.message));
-      }
-    };
-    worker.onerror = (event) => {
-      for (const job of pending.values()) job.reject(new Error(event.message || 'Greška u workeru.'));
-      pending.clear();
-      worker = null;
-    };
-    return worker;
-  }
-
-  function runInWorker(image: Blob, onProgress?: (percent: number) => void): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-      const id = nextId++;
-      pending.set(id, { resolve, reject, onProgress });
-      const request: WorkerRequest = { id, image };
-      getWorker().postMessage(request);
-    });
-  }
+  // `new Worker(new URL(…))` mora biti doslovno ovdje da ga Vite ugradi u build.
+  const backgroundRemoval = createWorkerClient<{ image: Blob }, Blob>(
+    () => new Worker(new URL('./backgroundRemoval.worker.ts', import.meta.url), { type: 'module' }),
+  );
+  const garmentDetection = createWorkerClient<{ image: Blob }, DetectedGarment[]>(
+    () => new Worker(new URL('./garmentDetection.worker.ts', import.meta.url), { type: 'module' }),
+  );
 
   return {
     async removeBackground(image, onProgress) {
       try {
         const prepared = await downscale(image, MODEL_INPUT_MAX_SIDE);
-        const cutout = await runInWorker(prepared, onProgress);
+        const cutout = await backgroundRemoval.run({ image: prepared }, onProgress);
         return await trimTransparent(cutout);
       } catch (error) {
         console.warn('Uklanjanje pozadine nije uspjelo, koristi se izvorna slika.', error);
@@ -67,6 +42,12 @@ export function createVisionService(): VisionService {
       const { data, width, height } = await sampleImageData(image);
       const hex = dominantColorHex(data, width, height);
       return { hex, name: nearestColorName(hex) };
+    },
+
+    async detectGarments(photo, onProgress) {
+      const prepared = await downscale(photo, OUTFIT_MAX_SIDE);
+      const garments = await garmentDetection.run({ image: prepared }, onProgress);
+      return { photo: prepared, garments };
     },
   };
 }

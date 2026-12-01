@@ -48,18 +48,23 @@ i daje recepte "kako dodati…" (novu vrstu odjeće, novi ekran, novo polje na a
 
 ## Što je gotovo, a što nije
 
-Gotovo: ormar (popis, filteri, dodavanje/uređivanje, arhiva), slika komada s uklanjanjem
-pozadine i prepoznavanjem boje (ML u pregledniku), naslovnica s prognozom i siluetom
-"obučenom" u zadnji outfit, ručno bilježenje outfita, generator outfita, zaboravljeni
-komadi s eskalacijom, profil (statistika, spol, proporcije siluete), prijava preko
-Supabasea, PWA, objava na GitHub Pages.
+Gotovo: ormar (popis, filteri, dodavanje/uređivanje, arhiva), brzi unos komada (kamera,
+uklanjanje pozadine, prepoznavanje boje i koraci čarobnjaka; ML u pregledniku), naslovnica
+s prognozom i siluetom "obučenom" u zadnji outfit, bilježenje outfita ručno ili **slikom**
+(prepoznavanje odjeće u pregledniku, ekrani Potvrda i Zamijeni, točnost se mjeri na uređaju),
+generator outfita, zaboravljeni komadi s eskalacijom, profil (statistika, spol, proporcije
+siluete), prijava preko Supabasea, PWA, objava na GitHub Pages.
 
-Još nije: prepoznavanje outfita sa selfija (planirano kao zadnje, nakon testa na ~20 komada),
-čarobnjak za unos podataka nakon snimanja (varijanta B s dizajna), Potvrda/Zamijeni outfita,
-obavijesti, izvoz/uvoz sigurnosne kopije.
+Još nije: prepoznavanje vrste komada sa slike (vrsta se bira ručno), prigode u generatoru,
+obavijesti, izvoz/uvoz sigurnosne kopije. Prepoznavanje outfita zasad uspoređuje samo boje;
+koliko je to dovoljno pokazuje test na stvarnom ormaru (vidi docs/ARHITEKTURA.md).
 
 ## Licence i uvjeti
 
 - Prognoza: [Open-Meteo](https://open-meteo.com/) — besplatno za nekomercijalnu upotrebu (CC BY 4.0).
 - Uklanjanje pozadine: model `briaai/RMBG-1.4` je za **nekomercijalnu** upotrebu. Za komercijalni
   proizvod zamijeni model (jedna konstanta u `src/services/vision/backgroundRemoval.worker.ts`).
+- Prepoznavanje odjeće: model `Xenova/segformer_b2_clothes` (konverzija modela
+  `mattmdjaga/segformer_b2_clothes`, treniran na skupu za parsiranje ljudi) ima licencu označenu
+  kao "other"; smatraj ga istraživačkim/nekomercijalnim. Zamjena: `MODEL_ID` u
+  `src/services/vision/garmentDetection.worker.ts`.

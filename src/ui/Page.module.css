@@ -30,10 +30,14 @@
   width: 44px;
   height: 44px;
   margin-left: -10px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  border: none;
+  background: none;
+  color: inherit;
 }
 .center {
   display: flex;

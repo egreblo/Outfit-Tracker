@@ -13,6 +13,7 @@
  * Za komercijalni proizvod zamijeni MODEL_ID drugim modelom ili uzmi licencu.
  */
 import { AutoModel, AutoProcessor, RawImage, env, type ProgressInfo } from '@huggingface/transformers';
+import type { WorkerReply, WorkerRequest } from './workerClient';
 
 /** Jedina točka u kojoj se bira model. */
 const MODEL_ID = 'briaai/RMBG-1.4';
@@ -33,18 +34,14 @@ const PREPROCESSOR_CONFIG = {
 
 env.allowLocalModels = false; // modele uvijek vuci s Hugging Face-a (i pamti u Cache API)
 
-export type WorkerRequest = { id: number; image: Blob };
-export type WorkerResponse =
-  | { id: number; type: 'progress'; percent: number }
-  | { id: number; type: 'done'; image: Blob }
-  | { id: number; type: 'error'; message: string };
-
+type Request = WorkerRequest<{ image: Blob }>;
+type Reply = WorkerReply<Blob>;
 type Segmenter = (image: RawImage) => Promise<RawImage>;
 
 let segmenterPromise: Promise<Segmenter> | null = null;
 let currentRequestId = 0;
 
-function reply(message: WorkerResponse) {
+function reply(message: Reply) {
   self.postMessage(message);
 }
 
@@ -95,14 +92,14 @@ async function rawToBlob(image: RawImage): Promise<Blob> {
   return canvas.convertToBlob({ type: 'image/webp', quality: 0.9 });
 }
 
-self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+self.onmessage = async (event: MessageEvent<Request>) => {
   const { id, image } = event.data;
   currentRequestId = id;
   try {
     const segmenter = await getSegmenter();
     const input = await RawImage.fromBlob(image);
     const output = await segmenter(input);
-    reply({ id, type: 'done', image: await rawToBlob(output) });
+    reply({ id, type: 'done', result: await rawToBlob(output) });
   } catch (error) {
     reply({ id, type: 'error', message: error instanceof Error ? error.message : String(error) });
   }

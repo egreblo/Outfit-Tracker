@@ -10,6 +10,7 @@ import { DanasPage } from '@/features/danas/DanasPage';
 import { GeneratorPage } from '@/features/generator/GeneratorPage';
 import { NosimPage } from '@/features/nosim/NosimPage';
 import { OrmarPage } from '@/features/ormar/OrmarPage';
+import { OutfitPage } from '@/features/outfit/OutfitPage';
 import { ProfilPage } from '@/features/profil/ProfilPage';
 import { SnimanjePage } from '@/features/snimanje/SnimanjePage';
 import { ZaboravljenoPage } from '@/features/zaboravljeno/ZaboravljenoPage';
@@ -41,6 +42,7 @@ export function App({ services }: { services: Services }) {
               <Route path="artikl/:id" element={<ArtiklPage />} />
               <Route path="generator" element={<GeneratorPage />} />
               <Route path="nosim" element={<NosimPage />} />
+              <Route path="outfit" element={<OutfitPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </AuthGate>

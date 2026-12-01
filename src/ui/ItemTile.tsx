@@ -20,7 +20,7 @@ interface ItemTileProps {
 }
 
 /** Tamna ili svijetla boja ikone, ovisno o pozadini (da uvijek bude čitljiva). */
-function inkOn(hex: string): string {
+export function inkOn(hex: string): string {
   const [r, g, b] = hexToRgb(hex);
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.62 ? '#3A4741' : '#F1EEE6';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorDistance, colorHarmony, colorRef, hexToRgb, isNeutral, nearestColorName, rgbToHex } from './colors';
+import { colorDistance, colorHarmony, colorRef, hexToRgb, isNeutral, matchDistance, nearestColorName, rgbToHex } from './colors';
 
 describe('colors', () => {
   it('pretvara hex <-> rgb', () => {
@@ -18,6 +18,21 @@ describe('colors', () => {
   it('colorDistance je 0 za istu boju i raste s razlikom', () => {
     expect(colorDistance('#B8432F', '#B8432F')).toBe(0);
     expect(colorDistance('#B8432F', '#C04A35')).toBeLessThan(colorDistance('#B8432F', '#3E5F8A'));
+  });
+
+  it('matchDistance: ista boja je 0, a promjena svjetline kod obojenih je blaža od promjene nijanse', () => {
+    expect(matchDistance('#3E5F8A', '#3E5F8A')).toBe(0);
+    const darkerBlue = '#2C4666';
+    // slika pri slabijem svjetlu: ista plava, tamnija — i dalje bliža plavoj nego crvenoj
+    expect(matchDistance('#3E5F8A', darkerBlue)).toBeLessThan(matchDistance('#3E5F8A', '#B8432F'));
+    // svjetlina se kod obojenih računa blaže nego u običnoj ΔE razlici
+    expect(matchDistance('#3E5F8A', darkerBlue)).toBeLessThan(colorDistance('#3E5F8A', darkerBlue));
+  });
+
+  it('matchDistance: neutralne boje se razlikuju po svjetlini', () => {
+    expect(matchDistance('#F7F5EE', '#2B2B2B')).toBeGreaterThan(40); // bijela vs crna
+    expect(matchDistance('#F7F5EE', '#2B2B2B')).toBeGreaterThan(matchDistance('#F7F5EE', '#A9ADAD')); // bijela bliža sivoj
+    expect(matchDistance('#2B2B2B', '#A9ADAD')).toBeGreaterThan(20); // crna vs siva
   });
 
   it('neutralne boje se slažu sa svime, kontrast tonova slabije', () => {

@@ -25,6 +25,15 @@ export function formatMoney(cents: number | null): string {
   return cents === null ? '—' : moneyFormat.format(cents / 100);
 }
 
+/** "Prepoznat 1 komad", "Prepoznata 3 komada", "Prepoznato 5 komada", "Prepoznat 21 komad"… */
+export function formatRecognized(n: number): string {
+  const lastTwo = n % 100;
+  const last = n % 10;
+  if (last === 1 && lastTwo !== 11) return `Prepoznat ${n} komad`;
+  if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return `Prepoznata ${n} komada`;
+  return `Prepoznato ${n} komada`;
+}
+
 /** 1 dan, 2 dana, 5 dana, 21 dan… */
 export function formatDays(n: number): string {
   const lastTwo = n % 100;

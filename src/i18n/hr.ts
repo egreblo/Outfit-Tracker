@@ -12,6 +12,7 @@ import type {
   Fit,
   Gender,
   GarmentKind,
+  GarmentPart,
   KindCategoryId,
   Season,
   SlotId,
@@ -73,6 +74,29 @@ export const kindCategoryLabel: Record<KindCategoryId, string> = {
   bottom: 'Donji dio',
   shoes: 'Obuća',
   accessory: 'Dodatak',
+};
+
+/** Dijelovi outfita koje prepoznaje model (naziv i pitanje kad prepoznavanje nije sigurno). */
+export const partLabel: Record<GarmentPart, string> = {
+  hat: 'Kapa',
+  scarf: 'Šal',
+  upper: 'Gornji dio',
+  dress: 'Haljina',
+  belt: 'Remen',
+  skirt: 'Suknja',
+  pants: 'Donji dio',
+  shoes: 'Obuća',
+};
+
+export const partQuestion: Record<GarmentPart, string> = {
+  hat: 'Koja je ovo kapa?',
+  scarf: 'Koji je ovo šal?',
+  upper: 'Koji je ovo gornji dio?',
+  dress: 'Koja je ovo haljina?',
+  belt: 'Koji je ovo remen?',
+  skirt: 'Koja je ovo suknja?',
+  pants: 'Koje su ovo hlače?',
+  shoes: 'Koja je ovo obuća?',
 };
 
 export const styleLabel: Record<StyleVariant, string> = {

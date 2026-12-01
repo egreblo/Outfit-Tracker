@@ -54,6 +54,17 @@
   color: #fff;
 }
 
+.captureLink {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 /* --- Generator ------------------------------------------------------------ */
 .generatorCard {
   display: flex;

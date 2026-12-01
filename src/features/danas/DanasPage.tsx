@@ -37,11 +37,14 @@ export function DanasPage() {
       <section className={styles.capture}>
         <div className="stack" style={{ '--gap': '6px' } as React.CSSProperties}>
           <h2 className="display" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.2 }}>Zabilježi današnji outfit</h2>
-          <p style={{ fontSize: 14, color: '#dce8e3' }}>Odaberi komade iz ormara. Prepoznavanje outfita sa slike stiže uskoro.</p>
+          <p style={{ fontSize: 14, color: '#dce8e3' }}>Slikaj se pa će se komadi prepoznati iz ormara, ili ih odaberi ručno.</p>
         </div>
-        <LinkButton to="/nosim" variant="secondary" block icon="shirt">
-          Odaberi iz ormara
+        <LinkButton to="/outfit" variant="secondary" block icon="camera">
+          Slikaj outfit
         </LinkButton>
+        <Link to="/nosim" className={styles.captureLink}>
+          Odaberi iz ormara
+        </Link>
       </section>
 
       <Link to="/generator" className={styles.generatorCard}>

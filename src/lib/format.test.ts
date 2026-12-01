@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDays, formatDayLong, formatDayShort } from './format';
+import { formatDays, formatDayLong, formatDayShort, formatRecognized } from './format';
 
 describe('format', () => {
   it('formatDays koristi ispravan oblik', () => {
@@ -8,6 +8,15 @@ describe('format', () => {
     expect(formatDays(11)).toBe('11 dana');
     expect(formatDays(21)).toBe('21 dan');
     expect(formatDays(92)).toBe('92 dana');
+  });
+
+  it('formatRecognized slaže broj i oblik', () => {
+    expect(formatRecognized(1)).toBe('Prepoznat 1 komad');
+    expect(formatRecognized(3)).toBe('Prepoznata 3 komada');
+    expect(formatRecognized(5)).toBe('Prepoznato 5 komada');
+    expect(formatRecognized(12)).toBe('Prepoznato 12 komada');
+    expect(formatRecognized(21)).toBe('Prepoznat 21 komad');
+    expect(formatRecognized(22)).toBe('Prepoznata 22 komada');
   });
 
   it('formatDayShort vraća kratki datum', () => {

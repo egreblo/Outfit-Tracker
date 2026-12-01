@@ -110,11 +110,23 @@ export function useRemoveItem() {
   });
 }
 
+export interface LogWearInput extends NewWear {
+  /** Slika outfita koju treba spremiti uz nošenje (već smanjena). Ne zadaje se kad se slika ne čuva. */
+  photo?: Blob | null;
+}
+
 export function useLogWear() {
-  const { wears } = useServices();
+  const { wears, images } = useServices();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: NewWear) => wears.log(input),
+    mutationFn: async ({ photo, ...wear }: LogWearInput) => {
+      let photoKey = wear.photoKey;
+      if (photo) {
+        photoKey = `${crypto.randomUUID()}.webp`;
+        await images.put(photoKey, photo);
+      }
+      return wears.log({ ...wear, photoKey });
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: keys.wears }),
   });
 }

@@ -9,6 +9,7 @@
  *   - testovi mogu koristiti lažne implementacije.
  */
 import type { DayString } from './dates';
+import type { DetectedPart } from './recognition';
 import type { GeoPlace, Id, Item, ItemPatch, NewItem, NewWear, Profile, Session, Weather, Wear } from './types';
 import type { ArchiveReason, ColorName } from './vocabulary';
 
@@ -54,11 +55,24 @@ export interface ColorSample {
   name: ColorName;
 }
 
+/** Dio odjeće prepoznat na slici osobe, s isječkom (izrezan, prozirna pozadina) za prikaz. */
+export interface DetectedGarment extends DetectedPart {
+  crop: Blob;
+}
+
+/** Rezultat prepoznavanja: slika koja je analizirana (smanjena, uspravna) i dijelovi odjeće na njoj. */
+export interface GarmentDetection {
+  photo: Blob;
+  garments: DetectedGarment[];
+}
+
 /** Obrada slika pomoću strojnog učenja (radi u pregledniku). */
 export interface VisionService {
   /** Uklanja pozadinu. Ako obrada ne uspije, vraća izvornu sliku (spremanje komada nikad ne smije pasti). */
   removeBackground(image: Blob, onProgress?: (percent: number) => void): Promise<Blob>;
   dominantColor(image: Blob): Promise<ColorSample>;
+  /** Prepoznaje dijelove odjeće na slici osobe. Za razliku od uklanjanja pozadine, greška se prijavljuje. */
+  detectGarments(photo: Blob, onProgress?: (percent: number) => void): Promise<GarmentDetection>;
 }
 
 export interface AuthService {
