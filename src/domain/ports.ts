@@ -1,0 +1,84 @@
+/**
+ * PORTOVI — sučelja prema vanjskom svijetu (baza, pohrana, mreža, ML).
+ *
+ * Domena i UI znaju samo za ova sučelja. Stvarne implementacije ("adapteri")
+ * žive u src/data (Supabase, lokalna baza) i src/services (prognoza, ML), a
+ * sastavlja ih src/app/container.ts. Zahvaljujući tome:
+ *   - lako je zamijeniti bazu ili uslugu (npr. drugi API za prognozu),
+ *   - aplikacija radi i bez Supabasea (demo način),
+ *   - testovi mogu koristiti lažne implementacije.
+ */
+import type { DayString } from './dates';
+import type { GeoPlace, Id, Item, ItemPatch, NewItem, NewWear, Profile, Session, Weather, Wear } from './types';
+import type { ArchiveReason, ColorName } from './vocabulary';
+
+export interface ItemRepository {
+  /** Aktivni (nearhivirani) predmeti. */
+  list(): Promise<Item[]>;
+  get(id: Id): Promise<Item | null>;
+  create(input: NewItem): Promise<Item>;
+  update(id: Id, patch: ItemPatch): Promise<Item>;
+  /** Arhivira predmet (donirano, prodano…) — nestaje iz ormara, ali ostaje povijest nošenja. */
+  archive(id: Id, reason: ArchiveReason): Promise<void>;
+  remove(id: Id): Promise<void>;
+}
+
+export interface WearRepository {
+  /** Sva nošenja u rasponu (uključivo); bez raspona vraća sva. */
+  list(range?: { from?: DayString; to?: DayString }): Promise<Wear[]>;
+  log(input: NewWear): Promise<Wear>;
+  remove(id: Id): Promise<void>;
+}
+
+export interface ProfileRepository {
+  /** Profil prijavljenog korisnika (stvara zadani ako ne postoji). */
+  get(): Promise<Profile>;
+  save(patch: Partial<Profile>): Promise<Profile>;
+}
+
+/** Pohrana slika (izrezi komada, slike outfita). */
+export interface ImageStore {
+  put(key: string, blob: Blob): Promise<void>;
+  /** Adresa kojom se slika može prikazati (object URL ili potpisana adresa); null ako ne postoji. */
+  getUrl(key: string): Promise<string | null>;
+  remove(key: string): Promise<void>;
+}
+
+export interface WeatherProvider {
+  forecast(latitude: number, longitude: number): Promise<Weather>;
+  searchPlace(query: string): Promise<GeoPlace[]>;
+}
+
+export interface ColorSample {
+  hex: string;
+  name: ColorName;
+}
+
+/** Obrada slika pomoću strojnog učenja (radi u pregledniku). */
+export interface VisionService {
+  /** Uklanja pozadinu. Ako obrada ne uspije, vraća izvornu sliku (spremanje komada nikad ne smije pasti). */
+  removeBackground(image: Blob, onProgress?: (percent: number) => void): Promise<Blob>;
+  dominantColor(image: Blob): Promise<ColorSample>;
+}
+
+export interface AuthService {
+  getSession(): Promise<Session | null>;
+  /** Poziva callback pri prijavi/odjavi. Vraća funkciju za odjavu s pretplate. */
+  onChange(callback: (session: Session | null) => void): () => void;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string): Promise<{ needsEmailConfirmation: boolean }>;
+  signOut(): Promise<void>;
+}
+
+/** Sve što aplikacija treba izvana — to jedno sučelje prolazi kroz React kontekst. */
+export interface Services {
+  items: ItemRepository;
+  wears: WearRepository;
+  profile: ProfileRepository;
+  images: ImageStore;
+  weather: WeatherProvider;
+  vision: VisionService;
+  auth: AuthService;
+  /** "supabase" = prava baza, "demo" = lokalni podaci na ovom uređaju. */
+  mode: 'supabase' | 'demo';
+}
