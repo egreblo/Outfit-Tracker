@@ -2,8 +2,9 @@
  * Supabase adapteri: implementiraju portove iz domene nad Postgresom i Storageom.
  *
  * Sigurnost: svaka tablica ima Row Level Security (vidi supabase/migrations), pa
- * korisnik može čitati/pisati samo svoje retke. Zato ovdje nigdje ne šaljemo
- * user_id — baza ga sama postavlja (default auth.uid()).
+ * korisnik može čitati/pisati samo svoje retke. Zato u INSERT-ima nigdje ne šaljemo
+ * user_id — baza ga sama postavlja (default auth.uid()). Tablice moraju imati i GRANT
+ * za ulogu authenticated (migracija ..._grants.sql), inače baza javlja "permission denied".
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -30,6 +31,14 @@ import {
 
 /** Ime Storage "bucketa" (stvara ga SQL migracija). */
 const PHOTO_BUCKET = 'photos';
+
+/** Id prijavljenog korisnika, iz sesije spremljene u pregledniku (bez poziva mreži). */
+async function currentUserId(sb: SupabaseClient): Promise<string> {
+  const { data } = await sb.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error('Nema prijavljenog korisnika.');
+  return userId;
+}
 
 export function createSupabaseItems(sb: SupabaseClient): ItemRepository {
   return {
@@ -118,7 +127,14 @@ export function createSupabaseProfile(sb: SupabaseClient): ProfileRepository {
     async save(patch) {
       const current = await this.get();
       const next: Profile = { ...current, ...patch };
-      const { data, error } = await sb.from('profiles').update(profileToRow(next)).select('*').single();
+      // UPDATE ide uvijek s uvjetom: Supabase (pg-safeupdate) može odbiti izmjenu bez WHERE-a,
+      // a ovako je i jasno čiji se redak mijenja (RLS ga ionako ograničava na vlastiti).
+      const { data, error } = await sb
+        .from('profiles')
+        .update(profileToRow(next))
+        .eq('user_id', await currentUserId(sb))
+        .select('*')
+        .single();
       if (error) throw error;
       return profileFromRow(data as ProfileRow);
     },
@@ -131,10 +147,7 @@ export function createSupabaseImages(sb: SupabaseClient): ImageStore {
   const cache = new Map<string, { url: string; expiresAt: number }>();
 
   async function pathFor(key: string): Promise<string> {
-    const { data } = await sb.auth.getSession();
-    const userId = data.session?.user.id;
-    if (!userId) throw new Error('Nema prijavljenog korisnika.');
-    return `${userId}/${key}`;
+    return `${await currentUserId(sb)}/${key}`;
   }
 
   return {

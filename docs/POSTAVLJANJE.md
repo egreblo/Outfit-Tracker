@@ -10,11 +10,14 @@ Aplikacija radi i bez koraka 1 (demo način), pa možeš odmah preskočiti na 3.
 2. **SQL Editor → New query**: zalijepi cijeli sadržaj
    `supabase/migrations/20260101000000_init.sql` → **Run**. (Stvara tablice, sigurnosna
    pravila i privatni "bucket" za slike.)
-3. **Project Settings → API**: kopiraj *Project URL* i *anon public* ključ.
-   (Ključ `service_role` **nikad** ne stavljaj u aplikaciju.)
-4. **Authentication → Providers → Email**: za MVP isključi *Confirm email*
+3. **SQL Editor → New query**: isto za `supabase/migrations/20260102000000_grants.sql` → **Run**.
+   (Daje prijavljenim korisnicima ovlasti nad tablicama; Supabase ih novim tablicama više ne daje sam.
+   Bez ovog koraka prijava radi, ali svaki ekran s podacima javlja "permission denied for table …".)
+4. **Project Settings → API**: kopiraj *Project URL* i *publishable* ključ (`sb_publishable_…`, ili stariji *anon public*).
+   (Ključ `service_role` / `sb_secret_…` **nikad** ne stavljaj u aplikaciju.)
+5. **Authentication → Providers → Email**: za MVP isključi *Confirm email*
    (inače svaki novi korisnik mora kliknuti poveznicu u e-pošti, a ugrađeno slanje e-pošte je jako ograničeno).
-5. Lokalno: kopiraj `.env.example` u `.env.local` i upiši vrijednosti:
+6. Lokalno: kopiraj `.env.example` u `.env.local` i upiši vrijednosti:
    ```
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
@@ -62,5 +65,6 @@ Aplikacija radi i bez koraka 1 (demo način), pa možeš odmah preskočiti na 3.
 |---|---|
 | Bijela stranica na Pages | `VITE_BASE` nije `/<ime-repozitorija>/` (workflow ga postavlja sam; provjeri ime repozitorija) |
 | "Invalid login credentials" | pogrešna lozinka ili račun nije napravljen (koristi *Registriraj se*) |
+| "permission denied for table …" nakon prijave | nije pokrenuta `20260102000000_grants.sql` (korak 1.3): tablicama treba izričit GRANT za ulogu `authenticated` |
 | Slike se ne spremaju | nije pokrenuta SQL migracija (nedostaje bucket `photos`) |
 | Nakon tjedan dana greške baze | Supabase projekt je pauziran — pokreni ga u nadzornoj ploči |

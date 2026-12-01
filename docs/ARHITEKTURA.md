@@ -115,6 +115,14 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
 5. `features/shared/itemDraft.ts` + `features/artikl/ArtiklForm.tsx`: polje u formi (a u čarobnjak
    ga dodaješ kao novi korak, vidi dolje).
 
+**Nova tablica u bazi**
+1. `supabase/migrations/`: nova migracija s `create table`, `enable row level security` i pravilom
+   "samo vlastiti redci", **te** `grant select, insert, update, delete on table public.<ime> to authenticated;`
+   (Supabase novim tablicama ne daje ovlasti sam; bez GRANT-a baza javlja "permission denied for table".)
+2. Port u `domain/ports.ts`, adapter u `data/supabase/repositories.ts` (+ mapper u `mappers.ts`) i
+   lokalna inačica u `data/local/` za demo način. Primjer testa s lažnim Supabase klijentom:
+   `data/supabase/repositories.test.ts`.
+
 **Novi korak u čarobnjaku za unos** (npr. "materijal")
 1. `features/snimanje/wizard.ts`: dodaj korak u `WizardStep`, `STEP_LABELS` i `stepsFor()` (ondje se
    odlučuje za koje vrste vrijedi); po potrebi dodaj oznaku u `summaryChips()`; dopiši test.
