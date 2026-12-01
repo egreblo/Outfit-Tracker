@@ -1,0 +1,150 @@
+/*
+ * Dizajn tokeni i osnovni stilovi.
+ * Ovdje se mijenja izgled cijele aplikacije: boje, zaobljenost, fontovi.
+ * (Vrijednosti dolaze iz dizajna na Claude Design platnu.)
+ */
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --ink: #1e2b26;
+  --ink-muted: #56635d;
+  --ink-faint: #6b7873;
+
+  --brand: #2f5d50;
+  --brand-ink: #ffffff;
+  --brand-soft: #eef4f1;
+  --brand-line: #cfe0d8;
+  --brand-light: #9fd0bf;
+
+  --accent: #bf4423;
+  --warn-bg: #f7e3db;
+  --warn-ink: #7a2a12;
+  --info-bg: #e3ecf2;
+  --info-ink: #1f4560;
+
+  --border: #dad7ce;
+  --border-soft: #ecEAE3;
+  --fill-soft: #f1efe8;
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+  --page-pad: 20px;
+  --tabbar-height: 72px;
+  --column-max: 480px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+/* --- Korisne klase (koriste ih ekrani) ------------------------------------ */
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.faint {
+  color: var(--ink-faint);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap, 16px);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap, 12px);
+}
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+.title-xl {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.title-lg {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.title-md {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

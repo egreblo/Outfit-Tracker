@@ -1,0 +1,16 @@
+/* Aplikacija je "mobilni stupac": na širokom zaslonu centrirana je i ograničena širine. */
+#root {
+  max-width: var(--column-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg);
+}
+
+@media (min-width: 520px) {
+  body {
+    background: #e9e7e0;
+  }
+  #root {
+    box-shadow: 0 0 0 1px #dcd9cf, 0 12px 40px rgba(0, 0, 0, 0.08);
+  }
+}

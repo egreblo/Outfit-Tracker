@@ -1,0 +1,61 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chip:disabled {
+  opacity: 0.5;
+}
+.selected {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+.soft {
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+  color: var(--brand);
+  font-weight: 600;
+}
+.info {
+  background: var(--info-bg);
+  border-color: #c6d8e3;
+  color: var(--info-ink);
+  font-weight: 600;
+}
+.selected.soft,
+.selected.info {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pill_info {
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+.pill_warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.pill_brand {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
