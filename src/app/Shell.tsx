@@ -6,7 +6,7 @@ const TABS: TabItem[] = [
   { to: '/', label: 'Danas', icon: 'home', end: true },
   { to: '/ormar', label: 'Ormar', icon: 'shirt' },
   { to: '/zaboravljeno', label: 'Zaboravljeno', icon: 'clock' },
-  { to: '/artikl/novi', label: 'Dodaj', icon: 'plus' },
+  { to: '/dodaj', label: 'Dodaj', icon: 'plus' },
   { to: '/profil', label: 'Profil', icon: 'user' },
 ];
 

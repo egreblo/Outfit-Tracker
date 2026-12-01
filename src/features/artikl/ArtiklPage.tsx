@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useItem } from '@/queries';
 import { EmptyState, ErrorNotice, Page, PageHeader, Spinner } from '@/ui/Page';
 import { ArtiklForm } from './ArtiklForm';
-import { draftFromItem, emptyDraft } from './draft';
+import { draftFromItem, emptyDraft } from '../shared/itemDraft';
 
 /** Ruta /artikl/novi (novi) i /artikl/:id (uređivanje): učita predmet i prikaže formu. */
 export function ArtiklPage() {

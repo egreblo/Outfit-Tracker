@@ -20,7 +20,8 @@ Cilj: kod koji se lako čita i lako mijenja. Zato je aplikacija podijeljena u
 | `services` | Adapteri za vanjske usluge (Open-Meteo, ML modeli) | `domain` |
 | `queries` | React Query kuke koje spajaju portove i domenu u podatke za ekrane | `domain` |
 | `ui` | Dizajn sustav: komponente bez poslovne logike | `domain` (samo tipovi) |
-| `features` | Ekrani | `ui`, `queries`, `domain`, `i18n`, `lib` |
+| `features` | Ekrani (zajednički dijelovi: `features/shared`) | `ui`, `queries`, `domain`, `i18n`, `lib` |
+| `lib` | Sitni pomoćnici bez poslovne logike: formatiranje (`format.ts`), kamera (`useCamera.ts` + čista geometrija u `camera.ts`) | `domain` (samo tipovi) |
 | `app` | Sastavljanje: koje su implementacije u igri, rute | sve |
 
 **Pravila se provjeravaju automatski** (`npm run lint`, vidi `eslint.config.js`): ako npr. ekran
@@ -38,7 +39,9 @@ Zamjena usluge (npr. druga prognoza) = novi adapter + jedna linija u `container.
 
 ## Tok podataka: dodavanje artikla
 
-1. `features/artikl/ArtiklForm.tsx` vodi nacrt (`draft.ts`, čista logika) i zove `useSaveItem()`.
+1. Dva ulaza, isti nacrt: cijela forma `features/artikl/ArtiklForm.tsx` i brzi čarobnjak
+   `features/snimanje/` (kamera → obrada slike → koraci). Oba vode nacrt iz
+   `features/shared/itemDraft.ts` (čista logika) i zovu `useSaveItem()`.
 2. `queries/wardrobe.ts` → `useSaveItem` sprema sliku (`images.put`) pa predmet (`items.create`)
    preko **portova** i osvježava keš.
 3. Port implementira `data/supabase/repositories.ts` (ili `data/local/…`), a stupce baze zna samo
@@ -48,6 +51,20 @@ Zamjena usluge (npr. druga prognoza) = novi adapter + jedna linija u `container.
 Slika komada: `services/vision` (ML u Web Workeru) uklanja pozadinu i određuje boju prije spremanja.
 Ako ML ne uspije, sprema se izvorna slika — spremanje nikad ne pada zbog ML-a.
 
+### Čarobnjak za unos (`features/snimanje/`)
+
+```
+SnimanjePage      stanje i tok: kamera → obrada → čarobnjak → spremanje → opet kamera
+  TopBar          ✕, brojač "7 od 10 danas" (domain/suggestions.ts: addedOnDay), "Gotovo"
+  CameraView      kamera uživo (lib/useCamera.ts) ili kamera uređaja / galerija kao zamjena
+  ProcessingView  prikaz dok traje uklanjanje pozadine
+  DetailsWizard   nacrt + koraci; Stepper, WizardSteps (po jedna komponenta za svaki korak)
+  wizard.ts       ČISTA logika: koji koraci postoje, zadane vrijednosti, sažetak "Do sada" (+ test)
+```
+
+Faza (kamera / obrada / čarobnjak) se izvodi iz stanja (`captured`, `shot`), nema posebnog "stroja stanja".
+Kamera se pokreće samo dok je `CameraView` prikazan, pa se gasi sama pri prelasku na čarobnjak.
+
 ## Recepti: "kako dodati…"
 
 **Novu vrstu odjeće (npr. "pregača")**
@@ -55,7 +72,8 @@ Ako ML ne uspije, sprema se izvorna slika — spremanje nikad ne pada zbog ML-a.
 2. `domain/catalog.ts`: unos u `KIND_INFO` (zona, sloj, temperature).
 3. `i18n/hr.ts`: hrvatski naziv (TypeScript ne da dalje dok ga ne dodaš).
 4. `ui/GarmentIcon.tsx`: ikona; `ui/silhouette/garments.ts`: oblik na silueti.
-5. `features/artikl/ArtiklForm.tsx`: dodaj vrstu u neku kategoriju (`CATEGORIES`).
+5. `domain/catalog.ts`: dodaj vrstu u neku kategoriju (`KINDS_BY_CATEGORY`) — `catalog.test.ts`
+   javlja grešku ako vrsta ostane bez kategorije.
 
 **Novi ekran**
 1. `features/<ime>/<Ime>Page.tsx` (+ `.module.css`). Podatke uzmi iz `@/queries`.
@@ -66,7 +84,14 @@ Ako ML ne uspije, sprema se izvorna slika — spremanje nikad ne pada zbog ML-a.
 2. `supabase/migrations/`: nova migracija `alter table public.items add column …` (ne mijenjaj staru).
 3. `data/supabase/mappers.ts`: dodaj stupac u `ItemRow`, `itemFromRow`, `itemToRow`.
 4. `data/local/seed.ts` i `domain/testing.ts`: zadana vrijednost.
-5. `features/artikl/draft.ts` + `ArtiklForm.tsx`: polje u formi.
+5. `features/shared/itemDraft.ts` + `features/artikl/ArtiklForm.tsx`: polje u formi (a u čarobnjak
+   ga dodaješ kao novi korak, vidi dolje).
+
+**Novi korak u čarobnjaku za unos** (npr. "materijal")
+1. `features/snimanje/wizard.ts`: dodaj korak u `WizardStep`, `STEP_LABELS` i `stepsFor()` (ondje se
+   odlučuje za koje vrste vrijedi); po potrebi dodaj oznaku u `summaryChips()`; dopiši test.
+2. `features/snimanje/WizardSteps.tsx`: komponenta koraka (dobiva vrijednosti i funkcije za promjenu).
+3. `features/snimanje/DetailsWizard.tsx`: jedan red `{step === '…' && <…Step … />}`.
 
 **Novu vanjsku uslugu (npr. drugi API za prognozu)**
 1. Sučelje u `domain/ports.ts` (ili postojeće).
@@ -92,12 +117,16 @@ Ako ML ne uspije, sprema se izvorna slika — spremanje nikad ne pada zbog ML-a.
 - `domain/*.test.ts` — logika (najvažniji testovi, brzi, bez preglednika).
 - `data/local/repositories.test.ts` — lokalna baza (lažni IndexedDB).
 - `data/supabase/mappers.test.ts`, `services/**/*.test.ts` — mapiranje i usluge.
+- `features/**/*.test.ts` — čista logika ekrana (nacrt predmeta, koraci čarobnjaka), `lib/*.test.ts` — formatiranje i geometrija kamere.
 - Ekrani se zasad provjeravaju ručno; kad dođe vrijeme, dodaj Playwright.
 
 ## Odluke koje vrijedi znati
 
 - **HashRouter** (`#/ormar`): radi na GitHub Pages bez posebne podrške poslužitelja.
 - **Supabase PKCE** tok prijave: poveznice iz e-pošte vraćaju `?code=…`, a ne `#…`, pa se ne sudaraju s HashRouterom.
+- **Uklanjanje pozadine** koristi `AutoModel` + `AutoProcessor` (kao kartica modela RMBG-1.4), a ne
+  `pipeline('background-removal')`: pipeline odbija taj model zbog neobičnog `model_type` u njegovom config.json.
+- **Kamera uživo** traži https (ili localhost) i dopuštenje korisnika; ako nije dostupna, okidač otvara kameru uređaja (`<input capture>`).
 - **Datumi** su tekst `"YYYY-MM-DD"` (lokalni dan), a "danas" se funkcijama domene uvijek prosljeđuje — zato su deterministične.
 - **Cijene** su cijeli brojevi u centima (nema grešaka zaokruživanja).
 - **Statistika se ne sprema** u bazu: računa se iz predmeta i nošenja (jedan izvor istine).

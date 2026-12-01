@@ -36,7 +36,7 @@ src/
   services/   adapteri za vanjske usluge: prognoza (Open-Meteo), ML u pregledniku
   queries/    React Query kuke: spajaju portove i domenu za ekrane
   ui/         dizajn sustav: gumbi, oznake, silueta… (bez poslovne logike)
-  features/   ekrani (Danas, Ormar, Artikl, Profil, Generator, Zaboravljeno…)
+  features/   ekrani (Danas, Ormar, Artikl, Dodaj/čarobnjak, Profil, Generator, Zaboravljeno…)
   app/        korijen: sastavljanje (container.ts), rute (App.tsx), prijava
   i18n/       hrvatski nazivi pojmova (vrste odjeće, boje…)
 supabase/migrations/   SQL shema baze (+ Row Level Security)

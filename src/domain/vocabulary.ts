@@ -76,6 +76,10 @@ export const GARMENT_KINDS = [
 ] as const;
 export type GarmentKind = (typeof GARMENT_KINDS)[number];
 
+/** Kategorije za dvorazinski izbor vrste (kategorija → vrsta); raspored vrsta je u catalog.ts. */
+export const KIND_CATEGORY_IDS = ['top', 'outer', 'dress', 'bottom', 'shoes', 'accessory'] as const;
+export type KindCategoryId = (typeof KIND_CATEGORY_IDS)[number];
+
 /**
  * Vektorski "izgled" odjevnog predmeta na silueti. Same SVG oblike crta UI sloj
  * (src/ui/silhouette), ovdje su samo identifikatori.

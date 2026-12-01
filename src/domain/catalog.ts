@@ -3,7 +3,8 @@
  * joj vektorski izgledi dostupni. Jedino mjesto s tim znanjem.
  */
 import type { Item } from './types';
-import type { GarmentKind, Layer, Season, StyleVariant, TempBand, Zone } from './vocabulary';
+import { KIND_CATEGORY_IDS } from './vocabulary';
+import type { GarmentKind, KindCategoryId, Layer, Season, StyleVariant, TempBand, Zone } from './vocabulary';
 
 export interface KindInfo {
   zone: Zone;
@@ -46,6 +47,34 @@ export const KIND_INFO: Record<GarmentKind, KindInfo> = {
 /** Vrste grupirane po zoni (za izbornike u formi). */
 export function kindsInZone(zone: Zone): GarmentKind[] {
   return (Object.keys(KIND_INFO) as GarmentKind[]).filter((k) => KIND_INFO[k].zone === zone);
+}
+
+/**
+ * Vrste po kategorijama, redoslijedom prikaza (prva je zadana vrsta kategorije).
+ * Svaka vrsta mora biti u točno jednoj kategoriji — to provjerava catalog.test.ts.
+ */
+export const KINDS_BY_CATEGORY: Record<KindCategoryId, readonly GarmentKind[]> = {
+  top: ['tshirt', 'shirt', 'undershirt', 'sweater', 'hoodie', 'vest'],
+  outer: ['jacket', 'coat'],
+  dress: ['dress'],
+  bottom: ['jeans', 'trousers', 'shorts', 'skirt'],
+  shoes: ['sneakers', 'boots', 'shoes'],
+  accessory: ['scarf', 'cap', 'hat', 'belt'],
+};
+
+export function categoryOfKind(kind: GarmentKind): KindCategoryId {
+  return KIND_CATEGORY_IDS.find((id) => KINDS_BY_CATEGORY[id].includes(kind)) ?? 'top';
+}
+
+/** Zadana vrsta kategorije (kad korisnik odabere samo kategoriju). */
+export function firstKindOf(category: KindCategoryId): GarmentKind {
+  return KINDS_BY_CATEGORY[category][0] as GarmentKind;
+}
+
+/** Fit (uski / regularni / oversized) ima smisla samo za odjeću na tijelu i nogama. */
+export function kindHasFit(kind: GarmentKind): boolean {
+  const { zone } = KIND_INFO[kind];
+  return zone === 'body' || zone === 'legs';
 }
 
 /** Odjeća koja pokriva i noge (haljina) — tada zona "legs" nije potrebna. */

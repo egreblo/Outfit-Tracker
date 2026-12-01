@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyKind, centsToInput, draftFromItem, draftToNewItem, emptyDraft, parsePriceToCents } from './draft';
+import { applyKind, centsToInput, draftFromItem, draftToNewItem, emptyDraft, parsePriceToCents, suggestName } from './itemDraft';
 import { makeItem } from '@/domain/testing';
 
 describe('draft', () => {
@@ -28,6 +28,11 @@ describe('draft', () => {
     const draft = { ...emptyDraft('jacket'), brand: '  Zara ', size: '', price: '45,00' };
     const item = draftToNewItem(draft, 'Crna jakna');
     expect(item).toMatchObject({ name: 'Crna jakna', zone: 'body', layer: 'outer', brand: 'Zara', size: null, priceCents: 4500 });
+  });
+
+  it('suggestName slaže naziv iz vrste i boje', () => {
+    expect(suggestName({ kind: 'shirt', colorName: 'lightblue' })).toBe('Košulja (svijetloplava)');
+    expect(suggestName({ kind: 'jeans', colorName: 'black' })).toBe('Traperice (crna)');
   });
 
   it('draftFromItem pa draftToNewItem čuva podatke', () => {

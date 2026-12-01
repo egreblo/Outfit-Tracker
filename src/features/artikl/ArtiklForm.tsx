@@ -5,12 +5,15 @@ import {
   COLOR_NAMES,
   CONDITIONS,
   FITS,
+  KIND_CATEGORY_IDS,
   KIND_INFO,
+  KINDS_BY_CATEGORY,
   PALETTE,
   SEASONS,
   TEMP_BANDS,
+  categoryOfKind,
+  firstKindOf,
   type ArchiveReason,
-  type GarmentKind,
   type Id,
 } from '@/domain';
 import {
@@ -18,6 +21,7 @@ import {
   colorLabel,
   conditionLabel,
   fitLabel,
+  kindCategoryLabel,
   kindLabel,
   seasonLabel,
   styleLabel,
@@ -31,18 +35,8 @@ import { Group, Switch, TextArea, TextField } from '@/ui/Field';
 import { Page, PageHeader } from '@/ui/Page';
 import { GarmentPreview } from '@/ui/silhouette/GarmentPreview';
 import { PhotoPicker } from './PhotoPicker';
-import { applyKind, draftToNewItem, type ItemDraft } from './draft';
+import { applyKind, draftToNewItem, suggestName, type ItemDraft } from '../shared/itemDraft';
 import styles from './artikl.module.css';
-
-/** Kategorije -> vrste (dvije razine izbornika, kao u dizajnu). */
-const CATEGORIES: Array<{ id: string; label: string; kinds: GarmentKind[] }> = [
-  { id: 'top', label: 'Gornji dio', kinds: ['tshirt', 'shirt', 'undershirt', 'sweater', 'hoodie', 'vest'] },
-  { id: 'outer', label: 'Jakna', kinds: ['jacket', 'coat'] },
-  { id: 'dress', label: 'Haljina', kinds: ['dress'] },
-  { id: 'bottom', label: 'Donji dio', kinds: ['jeans', 'trousers', 'shorts', 'skirt'] },
-  { id: 'shoes', label: 'Obuća', kinds: ['sneakers', 'boots', 'shoes'] },
-  { id: 'accessory', label: 'Dodatak', kinds: ['scarf', 'cap', 'hat', 'belt'] },
-];
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 const MATERIALS = ['Pamuk', 'Vuna', 'Poliester', 'Lan', 'Traper', 'Koža'];
@@ -80,7 +74,8 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
   }, [photo]);
 
   const set = <K extends keyof ItemDraft>(key: K, value: ItemDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const category = CATEGORIES.find((c) => c.kinds.includes(draft.kind));
+  const category = categoryOfKind(draft.kind);
+  const kindsInCategory = KINDS_BY_CATEGORY[category];
   const variants = KIND_INFO[draft.kind].styleVariants;
 
   async function handleFile(file: File) {
@@ -103,9 +98,8 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    const fallbackName = `${kindLabel[draft.kind]} (${colorLabel[draft.colorName].toLowerCase()})`;
     try {
-      await save.mutateAsync({ id: itemId, values: draftToNewItem(draft, fallbackName), photo: photo?.blob ?? null, previousPhotoKey: initial.photoKey });
+      await save.mutateAsync({ id: itemId, values: draftToNewItem(draft, suggestName(draft)), photo: photo?.blob ?? null, previousPhotoKey: initial.photoKey });
       navigate('/ormar');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Spremanje nije uspjelo.');
@@ -150,18 +144,18 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
 
           <Group label="Kategorija">
             <div className={styles.chips}>
-              {CATEGORIES.map((c) => (
-                <Chip key={c.id} selected={category?.id === c.id} onClick={() => setDraft((d) => applyKind(d, c.kinds[0] as GarmentKind))}>
-                  {c.label}
+              {KIND_CATEGORY_IDS.map((id) => (
+                <Chip key={id} selected={category === id} onClick={() => setDraft((d) => applyKind(d, firstKindOf(id)))}>
+                  {kindCategoryLabel[id]}
                 </Chip>
               ))}
             </div>
           </Group>
 
-          {category && category.kinds.length > 1 && (
+          {kindsInCategory.length > 1 && (
             <Group label="Vrsta">
               <div className={styles.chips}>
-                {category.kinds.map((kind) => (
+                {kindsInCategory.map((kind) => (
                   <Chip key={kind} selected={draft.kind === kind} onClick={() => setDraft((d) => applyKind(d, kind))}>
                     {kindLabel[kind]}
                   </Chip>

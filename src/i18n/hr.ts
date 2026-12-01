@@ -12,6 +12,7 @@ import type {
   Fit,
   Gender,
   GarmentKind,
+  KindCategoryId,
   Season,
   SlotId,
   StyleVariant,
@@ -63,6 +64,15 @@ export const kindLabel: Record<GarmentKind, string> = {
   sneakers: 'Tenisice',
   boots: 'Čizme',
   shoes: 'Cipele',
+};
+
+export const kindCategoryLabel: Record<KindCategoryId, string> = {
+  top: 'Gornji dio',
+  outer: 'Jakna',
+  dress: 'Haljina',
+  bottom: 'Donji dio',
+  shoes: 'Obuća',
+  accessory: 'Dodatak',
 };
 
 export const styleLabel: Record<StyleVariant, string> = {

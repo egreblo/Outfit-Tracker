@@ -11,6 +11,7 @@ import { GeneratorPage } from '@/features/generator/GeneratorPage';
 import { NosimPage } from '@/features/nosim/NosimPage';
 import { OrmarPage } from '@/features/ormar/OrmarPage';
 import { ProfilPage } from '@/features/profil/ProfilPage';
+import { SnimanjePage } from '@/features/snimanje/SnimanjePage';
 import { ZaboravljenoPage } from '@/features/zaboravljeno/ZaboravljenoPage';
 
 /**
@@ -35,6 +36,7 @@ export function App({ services }: { services: Services }) {
                 <Route path="profil" element={<ProfilPage />} />
               </Route>
               {/* Ekrani preko cijelog zaslona (imaju strelicu "natrag") */}
+              <Route path="dodaj" element={<SnimanjePage />} />
               <Route path="artikl/novi" element={<ArtiklPage />} />
               <Route path="artikl/:id" element={<ArtiklPage />} />
               <Route path="generator" element={<GeneratorPage />} />

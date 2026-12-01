@@ -96,7 +96,7 @@ export function GeneratorPage() {
       {isLoading ? (
         <Spinner />
       ) : !outfit || chosen.length === 0 ? (
-        <EmptyState title="Nema dovoljno komada" text="Dodaj nekoliko komada u ormar pa pokušaj ponovno." actionLabel="Dodaj komad" actionTo="/artikl/novi" />
+        <EmptyState title="Nema dovoljno komada" text="Dodaj nekoliko komada u ormar pa pokušaj ponovno." actionLabel="Dodaj komad" actionTo="/dodaj" />
       ) : (
         <>
           <div className={styles.extras} role="group" aria-label="Slojevi i dodaci">

@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { addedOnDay, lastAddedKind, recentBrands, type ColorSample, type Item } from '@/domain';
+import { useItems, useSaveItem, useServices, useToday } from '@/queries';
+import { draftToNewItem, suggestName, type ItemDraft } from '../shared/itemDraft';
+import { CameraView } from './CameraView';
+import { DetailsWizard } from './DetailsWizard';
+import { ProcessingView } from './ProcessingView';
+import { TopBar } from './TopBar';
+import styles from './snimanje.module.css';
+
+/** Obrađena slika komada, spremna za čarobnjak. */
+interface Shot {
+  blob: Blob;
+  url: string;
+  color: ColorSample;
+  backgroundRemoved: boolean;
+}
+
+/** Slika dok se još obrađuje (prikazuje se zatamnjeno). */
+interface Captured {
+  url: string;
+}
+
+/**
+ * Ruta /dodaj: brzo dodavanje komada jednog za drugim.
+ *
+ * Tri faze, izvedene iz stanja (nema posebnog "stroja stanja"):
+ *   kamera → (captured) obrada → (shot) čarobnjak → spremanje → opet kamera.
+ */
+export function SnimanjePage() {
+  const navigate = useNavigate();
+  const { vision } = useServices();
+  const items = useItems();
+  const today = useToday();
+  const save = useSaveItem();
+
+  const [captured, setCaptured] = useState<Captured | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [lastSaved, setLastSaved] = useState<Item | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  /** Redni broj zadnje obrade: rezultat starije (otkazane) obrade se zanemaruje. */
+  const job = useRef(0);
+
+  // Privremene adrese slika oslobađaju se čim se zamijene ili ekran nestane.
+  useEffect(() => () => {
+    if (captured) URL.revokeObjectURL(captured.url);
+  }, [captured]);
+  useEffect(() => () => {
+    if (shot) URL.revokeObjectURL(shot.url);
+  }, [shot]);
+
+  const itemList = useMemo(() => items.data ?? [], [items.data]);
+  const brands = useMemo(() => recentBrands(itemList), [itemList]);
+  const count = addedOnDay(itemList, today);
+  const phase = shot ? 'details' : captured ? 'processing' : 'camera';
+
+  async function handlePhoto(photo: Blob) {
+    const mine = ++job.current;
+    setError(null);
+    setProgress(null);
+    setCaptured({ url: URL.createObjectURL(photo) });
+    try {
+      const cutout = await vision.removeBackground(photo, (percent) => {
+        if (job.current === mine) setProgress(percent);
+      });
+      const color = await vision.dominantColor(cutout);
+      if (job.current !== mine) return;
+      setShot({ blob: cutout, url: URL.createObjectURL(cutout), color, backgroundRemoved: cutout !== photo });
+      setCaptured(null);
+    } catch (e) {
+      if (job.current !== mine) return;
+      setError(e instanceof Error ? e.message : 'Slika se nije mogla obraditi. Pokušaj ponovno.');
+      setCaptured(null);
+    }
+  }
+
+  /** Odustani od obrade ili odbaci snimku i vrati se na kameru. */
+  function backToCamera() {
+    job.current += 1;
+    setCaptured(null);
+    setShot(null);
+    setError(null);
+  }
+
+  async function handleSave(draft: ItemDraft, after: 'next' | 'edit') {
+    if (!shot) return;
+    setError(null);
+    try {
+      const saved = await save.mutateAsync({ values: draftToNewItem(draft, suggestName(draft)), photo: shot.blob });
+      setLastSaved(saved);
+      if (after === 'edit') navigate(`/artikl/${saved.id}`);
+      else setShot(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Spremanje nije uspjelo.');
+    }
+  }
+
+  const closeLabel = phase === 'camera' ? 'Zatvori' : phase === 'processing' ? 'Odustani' : 'Natrag na kameru';
+
+  return (
+    <div className={styles.screen}>
+      <TopBar count={count} closeLabel={closeLabel} onClose={phase === 'camera' ? () => navigate('/') : backToCamera} />
+      {phase === 'camera' && <CameraView lastSaved={lastSaved} error={error} onPhoto={(photo) => void handlePhoto(photo)} />}
+      {phase === 'processing' && captured && <ProcessingView previewUrl={captured.url} progress={progress} />}
+      {phase === 'details' && shot && (
+        <DetailsWizard
+          key={shot.url}
+          photoUrl={shot.url}
+          backgroundRemoved={shot.backgroundRemoved}
+          color={shot.color}
+          initialKind={lastSaved?.kind ?? lastAddedKind(itemList) ?? 'tshirt'}
+          recentBrands={brands}
+          saving={save.isPending}
+          error={error}
+          onSave={(draft, after) => void handleSave(draft, after)}
+          onRetake={backToCamera}
+        />
+      )}
+    </div>
+  );
+}

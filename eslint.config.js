@@ -69,6 +69,8 @@ export default tseslint.config(
   layerRule('services', ['data', 'app', 'queries', 'ui', 'features', 'i18n'], [...REACT_PACKAGES, '@tanstack/react-query', 'react-router-dom']),
   // queries: React Query kuke koje koriste portove. Ne zna za konkretne adaptere ni za UI.
   layerRule('queries', ['data', 'services', 'app', 'ui', 'features'], ['@supabase/supabase-js', 'dexie', '@huggingface/transformers']),
+  // lib: sitni pomoćnici (formatiranje, kamera). Zna samo za domenu (tipove), bez pristupa podacima.
+  layerRule('lib', ['data', 'services', 'app', 'queries', 'ui', 'features', 'i18n'], ['@supabase/supabase-js', 'dexie', '@huggingface/transformers', '@tanstack/react-query', 'react-router-dom']),
   // ui: dizajn sustav. Bez poslovne logike i bez pristupa podacima.
   layerRule('ui', ['data', 'services', 'app', 'queries', 'features'], ['@supabase/supabase-js', 'dexie', '@huggingface/transformers', '@tanstack/react-query']),
   // features: ekrani. Podatke dobivaju samo preko "queries", ne izravno iz adaptera.

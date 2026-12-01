@@ -1,7 +1,9 @@
 /**
- * Nacrt predmeta za formu (sve su vrijednosti tekst/oznake, kako ih unosi korisnik)
- * i pretvorba u NewItem koji sprema domena. Čista logika — lako se testira.
+ * Nacrt predmeta (sve su vrijednosti tekst/oznake, kako ih unosi korisnik) i pretvorba
+ * u NewItem koji sprema domena. Čista logika — lako se testira.
+ * Dijele ga cijela forma (features/artikl) i čarobnjak za unos (features/snimanje).
  */
+import { colorLabel, kindLabel } from '@/i18n/hr';
 import {
   KIND_INFO,
   PALETTE,
@@ -105,6 +107,11 @@ export function centsToInput(cents: number | null): string {
 }
 
 const emptyToNull = (text: string): string | null => (text.trim() === '' ? null : text.trim());
+
+/** Naziv kad ga korisnik ne upiše: "Košulja (svijetloplava)". */
+export function suggestName(draft: Pick<ItemDraft, 'kind' | 'colorName'>): string {
+  return `${kindLabel[draft.kind]} (${colorLabel[draft.colorName].toLowerCase()})`;
+}
 
 /** Nacrt -> podaci za spremanje. `fallbackName` se koristi ako korisnik nije upisao naziv. */
 export function draftToNewItem(draft: ItemDraft, fallbackName: string): NewItem {

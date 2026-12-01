@@ -14,6 +14,12 @@ export function formatDayLong(day: DayString): string {
   return capitalize(dayFormat.format(new Date(y, m - 1, d)));
 }
 
+/** "2026-11-30" -> "30. 11. 2026.", "2026-01-05" -> "5. 1. 2026." (hrvatski zapis bez vodećih nula) */
+export function formatDayShort(day: DayString): string {
+  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
+  return `${d}. ${m}. ${y}.`;
+}
+
 /** 2050 -> "20,50 €" */
 export function formatMoney(cents: number | null): string {
   return cents === null ? '—' : moneyFormat.format(cents / 100);

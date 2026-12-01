@@ -48,7 +48,7 @@ export function OrmarPage() {
         action={
           <div className="row">
             <span className="muted">{items.length} komada</span>
-            <Link to="/artikl/novi" aria-label="Dodaj novi artikl" className={styles.add}>
+            <Link to="/dodaj" aria-label="Dodaj komad" className={styles.add}>
               <Icon name="plus" size={22} strokeWidth={2.4} />
             </Link>
           </div>
@@ -81,7 +81,7 @@ export function OrmarPage() {
       ) : isLoading ? (
         <Spinner />
       ) : items.length === 0 ? (
-        <EmptyState title="Ormar je prazan" text="Dodaj prvi komad: slikaj ga ili ga upiši bez slike." actionLabel="Dodaj komad" actionTo="/artikl/novi" />
+        <EmptyState title="Ormar je prazan" text="Dodaj prvi komad: slikaj ga ili ga upiši bez slike." actionLabel="Dodaj komad" actionTo="/dodaj" />
       ) : visible.length === 0 ? (
         <EmptyState title="Nema rezultata" text="Promijeni pretragu ili filter." />
       ) : (

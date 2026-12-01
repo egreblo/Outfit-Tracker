@@ -7,6 +7,7 @@ export * from './colors';
 export * from './weather';
 export * from './stats';
 export * from './forgotten';
+export * from './suggestions';
 export * from './generator';
 export * from './random';
 export * from './ports';
