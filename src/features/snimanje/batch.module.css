@@ -1,0 +1,223 @@
+/*
+ * Skupni unos (više slika odjednom): pregled odabranih slika, obavijesti i završetak.
+ * Radi na tamnoj podlozi ekrana "Dodaj komad", pa koristi iste lokalne varijable (--s-*) kao snimanje.module.css.
+ */
+
+/* --- Gumbi na tamnoj podlozi ------------------------------------------------------- */
+.cta {
+  min-height: 54px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 16px;
+  background: var(--s-accent);
+  color: #10201a;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.cta:disabled {
+  opacity: 0.5;
+}
+.ghost {
+  min-height: 48px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--s-line-strong);
+  border-radius: 16px;
+  background: none;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* --- Pregled odabranih slika ------------------------------------------------------- */
+.review {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.head {
+  flex: none;
+  margin: 16px 20px 0;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.hint {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--s-muted);
+}
+/* Pomiče se vanjski spremnik, a mreža unutar njega je visine prema sadržaju (inače bi se redovi stisnuli). */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+  padding: 0 20px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+.grid {
+  margin: 0;
+  padding: 0 0 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: var(--s-panel);
+  overflow: hidden;
+}
+.cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cellEmpty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--s-muted);
+}
+/* Područje dodira je 44 px, a vidljiv je samo mali krug u kutu. */
+.remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: none;
+  background: none;
+  color: #fff;
+}
+.remove span {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(20, 26, 23, 0.72);
+}
+.add {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px dashed var(--s-line-strong);
+  border-radius: 16px;
+  background: none;
+  color: var(--s-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.actions {
+  flex: none;
+  margin: 0 20px;
+  padding: 16px 0 calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.note {
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--s-muted);
+}
+
+/* --- Obavijest na cijelom ekranu: gotovo i slika koja se nije mogla obraditi --------- */
+.notice {
+  flex: 1;
+  min-height: 0;
+  padding: 0 28px calc(28px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.noticeIcon {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(240, 183, 159, 0.14);
+  color: var(--s-warn);
+}
+.noticeIcon[data-tone='ok'] {
+  background: rgba(159, 208, 191, 0.16);
+  color: var(--s-accent);
+}
+.noticeTitle {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.noticeText {
+  max-width: 320px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--s-muted);
+}
+.noticeActions {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stats {
+  display: flex;
+  gap: 10px;
+}
+.stat {
+  min-width: 96px;
+  padding: 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--s-line);
+  border-radius: 16px;
+  background: var(--s-panel-deep);
+}
+.statValue {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+.statLabel {
+  font-size: 12px;
+  color: var(--s-muted);
+}

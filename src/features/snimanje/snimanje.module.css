@@ -50,11 +50,20 @@
 }
 .done {
   min-height: 44px;
+  padding: 0;
   display: flex;
   align-items: center;
+  border: none;
+  background: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--s-accent);
+}
+/* Skupni unos: koliko je slika već obrađeno (obrada ide u pozadini dok se upisuju podaci). */
+.batchLine {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--s-muted);
 }
 .progress {
   height: 6px;
@@ -260,6 +269,18 @@
 .linkEnd {
   justify-self: end;
 }
+/* Tipka s naslovom i sitnim opisom ispod (npr. "Iz galerije / više slika odjednom"). */
+.linkStack {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+}
+.linkCaption {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--s-muted);
+}
 .shutter {
   width: 72px;
   height: 72px;
@@ -316,6 +337,17 @@
 .busy span {
   font-size: 13px;
   color: var(--s-muted);
+}
+.busyAction {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 18px;
+  border: 1.5px solid var(--s-line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--s-accent);
 }
 .spinner {
   width: 36px;
@@ -398,6 +430,24 @@
   border-radius: 50%;
   background: none;
   color: var(--s-accent);
+}
+/* Skupni unos: umjesto "Slikaj ponovno" tipka za preskakanje komada. */
+.skipItem {
+  min-height: 44px;
+  flex: none;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--s-line-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--s-accent);
+}
+.retake:disabled,
+.skipItem:disabled {
+  opacity: 0.5;
 }
 
 .sheet {

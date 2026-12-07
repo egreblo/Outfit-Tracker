@@ -64,14 +64,27 @@ function OptionTile({ selected, label, caption, compact = false, onClick, childr
 interface KindStepProps {
   kind: GarmentKind;
   colorHex: string;
+  /** Vrste koje je model procijenio sa slike, od najvjerojatnije (prazno ili izostavljeno = bez procjene). */
+  suggestions?: GarmentKind[];
   onPick: (kind: GarmentKind) => void;
 }
 
-export function KindStep({ kind, colorHex, onPick }: KindStepProps) {
+export function KindStep({ kind, colorHex, suggestions = [], onPick }: KindStepProps) {
   const category = categoryOfKind(kind);
+  const estimated = suggestions.length > 0;
   return (
     <>
-      <StepHeading title="Što je ovaj komad?" hint="Zadana je vrsta zadnjeg dodanog komada." />
+      <StepHeading title="Što je ovaj komad?" hint={estimated ? 'Vrsta je procijenjena sa slike. Ispravi ako nije točna.' : 'Zadana je vrsta zadnjeg dodanog komada.'} />
+      {estimated && (
+        <div className={styles.recents} role="group" aria-label="Procjena vrste">
+          <span className={styles.recentsLabel}>Procjena</span>
+          {suggestions.map((suggestion) => (
+            <Chip key={suggestion} selected={kind === suggestion} onClick={() => onPick(suggestion)}>
+              {kindLabel[suggestion]}
+            </Chip>
+          ))}
+        </div>
+      )}
       <div className={styles.chips} role="group" aria-label="Kategorija">
         {KIND_CATEGORY_IDS.map((id) => (
           <Chip key={id} selected={category === id} onClick={() => onPick(firstKindOf(id))}>

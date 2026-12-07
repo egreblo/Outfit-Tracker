@@ -9,6 +9,7 @@
  *   - testovi mogu koristiti lažne implementacije.
  */
 import type { DayString } from './dates';
+import type { KindGuess } from './kindGuess';
 import type { DetectedPart } from './recognition';
 import type { GeoPlace, Id, Item, ItemPatch, NewItem, NewWear, Profile, Session, Weather, Wear } from './types';
 import type { ArchiveReason, ColorName } from './vocabulary';
@@ -71,6 +72,13 @@ export interface VisionService {
   /** Uklanja pozadinu. Ako obrada ne uspije, vraća izvornu sliku (spremanje komada nikad ne smije pasti). */
   removeBackground(image: Blob, onProgress?: (percent: number) => void): Promise<Blob>;
   dominantColor(image: Blob): Promise<ColorSample>;
+  /**
+   * Procjenjuje vrstu komada sa slike (najvjerojatnija prva). Procjena je pomoć, a ne uvjet: ako ne uspije
+   * (nema mreže za preuzimanje modela…), vraća prazan popis i ne baca grešku.
+   */
+  guessKinds(image: Blob, onProgress?: (percent: number) => void): Promise<KindGuess[]>;
+  /** Smanjena sličica za prikaz u popisima (dulja stranica najviše `maxSide`). */
+  thumbnail(image: Blob, maxSide: number): Promise<Blob>;
   /** Prepoznaje dijelove odjeće na slici osobe. Za razliku od uklanjanja pozadine, greška se prijavljuje. */
   detectGarments(photo: Blob, onProgress?: (percent: number) => void): Promise<GarmentDetection>;
 }

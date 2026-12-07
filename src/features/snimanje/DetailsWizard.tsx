@@ -14,22 +14,40 @@ interface DetailsWizardProps {
   backgroundRemoved: boolean;
   /** Boja prepoznata na slici. */
   color: ColorSample;
-  /** Vrsta koja je unaprijed odabrana (zadnje dodana). */
+  /** Vrsta koja je unaprijed odabrana (procijenjena sa slike ili zadnje dodana). */
   initialKind: GarmentKind;
+  /** Vrste koje je model procijenio sa slike, od najvjerojatnije; nude se kao prečac u prvom koraku. */
+  suggestedKinds?: GarmentKind[];
   recentBrands: string[];
   saving: boolean;
   error: string | null;
-  /** 'next' = spremi i vrati se na kameru, 'edit' = spremi i otvori cijelu formu. */
+  /** 'next' = spremi i vrati se na kameru (ili na sljedeću sliku), 'edit' = spremi i otvori cijelu formu. */
   onSave: (draft: ItemDraft, after: 'next' | 'edit') => void;
-  onRetake: () => void;
+  /** Slikanje ponovno. Izostavlja se u skupnom unosu. */
+  onRetake?: () => void;
+  /** Skupni unos: koliko je slika ostalo nakon ove i kako ovu preskočiti. */
+  batch?: { remaining: number; onSkip: () => void };
 }
 
 /**
  * Čarobnjak: nakon slikanja vodi kroz kratke korake (vrsta, stanje, fit, marka i veličina, cijena).
  * Svaki je korak preskočiv, a komad se sprema odmah na kraju. Sve što korisnik odabere vidi se u
  * sažetku "Do sada". Komponenta se mora ponovno stvoriti za svaku novu sliku (prop `key`).
+ * U skupnom unosu (`batch`) se komad može spremiti u bilo kojem koraku, a ovaj se može i preskočiti.
  */
-export function DetailsWizard({ photoUrl, backgroundRemoved, color, initialKind, recentBrands, saving, error, onSave, onRetake }: DetailsWizardProps) {
+export function DetailsWizard({
+  photoUrl,
+  backgroundRemoved,
+  color,
+  initialKind,
+  suggestedKinds,
+  recentBrands,
+  saving,
+  error,
+  onSave,
+  onRetake,
+  batch,
+}: DetailsWizardProps) {
   const [draft, setDraft] = useState<ItemDraft>(() => startDraft(initialKind, color));
   const [stepIndex, setStepIndex] = useState(0);
 
@@ -56,16 +74,24 @@ export function DetailsWizard({ photoUrl, backgroundRemoved, color, initialKind,
             {backgroundRemoved ? 'Boja prepoznata automatski' : 'Pozadina nije uklonjena, boja možda nije točna'}
           </div>
         </div>
-        <button type="button" className={styles.retake} aria-label="Slikaj ponovno" onClick={onRetake} disabled={saving}>
-          <Icon name="camera" size={20} />
-        </button>
+        {batch ? (
+          <button type="button" className={styles.skipItem} onClick={batch.onSkip} disabled={saving}>
+            Preskoči
+          </button>
+        ) : (
+          <button type="button" className={styles.retake} aria-label="Slikaj ponovno" onClick={onRetake} disabled={saving}>
+            <Icon name="camera" size={20} />
+          </button>
+        )}
       </header>
 
       <section className={styles.sheet} aria-label="Podaci o komadu">
         <Stepper labels={steps.map((s) => STEP_LABELS[s])} current={index} onGo={setStepIndex} />
 
         <div className={styles.body}>
-          {step === 'kind' && <KindStep kind={draft.kind} colorHex={draft.colorHex} onPick={(kind) => setDraft((d) => changeKind(d, kind))} />}
+          {step === 'kind' && (
+            <KindStep kind={draft.kind} colorHex={draft.colorHex} suggestions={suggestedKinds} onPick={(kind) => setDraft((d) => changeKind(d, kind))} />
+          )}
           {step === 'condition' && <ConditionStep value={draft.condition} onPick={(value) => set('condition', value)} />}
           {step === 'fit' && <FitStep value={draft.fit} variant={draft.styleVariant} colorHex={draft.colorHex} onPick={(value) => set('fit', value)} />}
           {step === 'brand' && (
@@ -85,8 +111,9 @@ export function DetailsWizard({ photoUrl, backgroundRemoved, color, initialKind,
           <div className={styles.summary}>
             <div className={styles.summaryHead}>
               <span className={styles.summaryTitle}>Do sada</span>
-              <button type="button" className={styles.summaryLink} disabled={saving} onClick={() => onSave(draft, 'edit')}>
-                Sve podatke
+              {/* U skupnom unosu "Sve podatke" bi prekinuo niz, pa je tu prečac za spremanje u bilo kojem koraku. */}
+              <button type="button" className={styles.summaryLink} disabled={saving} onClick={() => onSave(draft, batch ? 'next' : 'edit')}>
+                {batch ? 'Spremi odmah' : 'Sve podatke'}
               </button>
             </div>
             <div className={styles.summaryChips}>
@@ -121,7 +148,7 @@ export function DetailsWizard({ photoUrl, backgroundRemoved, color, initialKind,
             </Button>
             {isLast ? (
               <Button disabled={saving} onClick={() => onSave(draft, 'next')}>
-                {saving ? 'Spremam…' : 'Spremi i dalje'}
+                {saving ? 'Spremam…' : batch ? (batch.remaining > 0 ? 'Spremi i sljedeći' : 'Spremi i završi') : 'Spremi i dalje'}
               </Button>
             ) : (
               <Button onClick={next}>

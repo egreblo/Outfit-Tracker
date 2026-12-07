@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { addedOnDay, lastAddedKind, recentBrands, type ColorSample, type Item } from '@/domain';
 import { useItems, useSaveItem, useServices, useToday } from '@/queries';
 import { draftToNewItem, suggestName, type ItemDraft } from '../shared/itemDraft';
+import { BatchFlow } from './BatchFlow';
 import { CameraView } from './CameraView';
 import { DetailsWizard } from './DetailsWizard';
 import { ProcessingView } from './ProcessingView';
 import { TopBar } from './TopBar';
+import { useBatch } from './useBatch';
 import styles from './snimanje.module.css';
 
 /** Obrađena slika komada, spremna za čarobnjak. */
@@ -27,6 +29,9 @@ interface Captured {
  *
  * Tri faze, izvedene iz stanja (nema posebnog "stroja stanja"):
  *   kamera → (captured) obrada → (shot) čarobnjak → spremanje → opet kamera.
+ *
+ * Kad se iz galerije odabere više slika odjednom, preuzima ih skupni unos (BatchFlow), koji ima
+ * vlastiti tijek: pregled → obrada svih → unos podataka slika po sliku → sažetak.
  */
 export function SnimanjePage() {
   const navigate = useNavigate();
@@ -34,6 +39,7 @@ export function SnimanjePage() {
   const items = useItems();
   const today = useToday();
   const save = useSaveItem();
+  const batch = useBatch();
 
   const [captured, setCaptured] = useState<Captured | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -76,6 +82,13 @@ export function SnimanjePage() {
     }
   }
 
+  /** Jedna slika ide običnim tijekom, više njih skupnim unosom. */
+  function handleGallery(files: File[]) {
+    const [only] = files;
+    if (files.length === 1 && only) void handlePhoto(only);
+    else batch.add(files);
+  }
+
   /** Odustani od obrade ili odbaci snimku i vrati se na kameru. */
   function backToCamera() {
     job.current += 1;
@@ -101,22 +114,30 @@ export function SnimanjePage() {
 
   return (
     <div className={styles.screen}>
-      <TopBar count={count} closeLabel={closeLabel} onClose={phase === 'camera' ? () => navigate('/') : backToCamera} />
-      {phase === 'camera' && <CameraView lastSaved={lastSaved} error={error} onPhoto={(photo) => void handlePhoto(photo)} />}
-      {phase === 'processing' && captured && <ProcessingView previewUrl={captured.url} progress={progress} />}
-      {phase === 'details' && shot && (
-        <DetailsWizard
-          key={shot.url}
-          photoUrl={shot.url}
-          backgroundRemoved={shot.backgroundRemoved}
-          color={shot.color}
-          initialKind={lastSaved?.kind ?? lastAddedKind(itemList) ?? 'tshirt'}
-          recentBrands={brands}
-          saving={save.isPending}
-          error={error}
-          onSave={(draft, after) => void handleSave(draft, after)}
-          onRetake={backToCamera}
-        />
+      {batch.stage !== 'none' ? (
+        <BatchFlow controller={batch} onSaved={setLastSaved} />
+      ) : (
+        <>
+          <TopBar count={count} closeLabel={closeLabel} onClose={phase === 'camera' ? () => navigate('/') : backToCamera} />
+          {phase === 'camera' && (
+            <CameraView lastSaved={lastSaved} error={error} onPhoto={(photo) => void handlePhoto(photo)} onGallery={handleGallery} />
+          )}
+          {phase === 'processing' && captured && <ProcessingView previewUrl={captured.url} progress={progress} />}
+          {phase === 'details' && shot && (
+            <DetailsWizard
+              key={shot.url}
+              photoUrl={shot.url}
+              backgroundRemoved={shot.backgroundRemoved}
+              color={shot.color}
+              initialKind={lastSaved?.kind ?? lastAddedKind(itemList) ?? 'tshirt'}
+              recentBrands={brands}
+              saving={save.isPending}
+              error={error}
+              onSave={(draft, after) => void handleSave(draft, after)}
+              onRetake={backToCamera}
+            />
+          )}
+        </>
       )}
     </div>
   );

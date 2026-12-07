@@ -26,6 +26,7 @@ Za pravi račun i bazu podesi Supabase — vidi [docs/POSTAVLJANJE.md](docs/POST
 | `npm run typecheck` | TypeScript provjera |
 | `npm run build` | produkcijski build u `dist/` |
 | `npm run icons` | iz `public/icon.svg` generira PWA ikone |
+| `npm run kind-embeddings` | ponovno izračuna otiske opisa vrsta za procjenu sa slike (nakon izmjene `kindModel.ts`) |
 
 ## Kako je poslagano
 
@@ -49,14 +50,18 @@ i daje recepte "kako dodati…" (novu vrstu odjeće, novi ekran, novo polje na a
 ## Što je gotovo, a što nije
 
 Gotovo: ormar (popis, filteri, dodavanje/uređivanje, arhiva), brzi unos komada (kamera,
-uklanjanje pozadine, prepoznavanje boje i koraci čarobnjaka; ML u pregledniku), naslovnica
+uklanjanje pozadine, prepoznavanje boje i koraci čarobnjaka; ML u pregledniku), **skupni unos**
+(više slika iz galerije odjednom: svima se uklanja pozadina i procjenjuje vrsta, a podaci se
+upisuju slika po sliku uz pokazatelj koliko ih je ostalo), naslovnica
 s prognozom i siluetom "obučenom" u zadnji outfit, bilježenje outfita ručno ili **slikom**
 (prepoznavanje odjeće u pregledniku, ekrani Potvrda i Zamijeni, točnost se mjeri na uređaju),
 generator outfita, zaboravljeni komadi s eskalacijom, profil (statistika, spol, proporcije
 siluete), prijava preko Supabasea, PWA, objava na GitHub Pages.
 
-Još nije: prepoznavanje vrste komada sa slike (vrsta se bira ručno), prigode u generatoru,
-obavijesti, izvoz/uvoz sigurnosne kopije. Prepoznavanje outfita zasad uspoređuje samo boje;
+Još nije: procjena vrste kod slikanja jednog komada (zasad je ima samo skupni unos; ondje se vrsta
+bira ručno), prigode u generatoru, obavijesti, izvoz/uvoz sigurnosne kopije. Skupni unos se ne pamti
+između posjeta: ako se ekran napusti, neobrađene slike treba ponovno odabrati. Prepoznavanje outfita
+zasad uspoređuje samo boje;
 koliko je to dovoljno pokazuje test na stvarnom ormaru (vidi docs/ARHITEKTURA.md).
 
 ## Licence i uvjeti
@@ -68,3 +73,6 @@ koliko je to dovoljno pokazuje test na stvarnom ormaru (vidi docs/ARHITEKTURA.md
   `mattmdjaga/segformer_b2_clothes`, treniran na skupu za parsiranje ljudi) ima licencu označenu
   kao "other"; smatraj ga istraživačkim/nekomercijalnim. Zamjena: `MODEL_ID` u
   `src/services/vision/garmentDetection.worker.ts`.
+- Procjena vrste komada sa slike: model `Xenova/mobileclip_s0` (konverzija Appleovog MobileCLIP-a) ima
+  licencu označenu kao "other"; smatraj ga istraživačkim/nekomercijalnim. Zamjena: `KIND_MODEL_ID` u
+  `src/services/vision/kindModel.ts`, a zatim `npm run kind-embeddings`.

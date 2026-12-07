@@ -5,6 +5,7 @@ import { useCamera, type CameraStatus } from '@/lib/useCamera';
 import { useImageUrl } from '@/queries';
 import { GarmentIcon } from '@/ui/GarmentIcon';
 import { Icon } from '@/ui/Icon';
+import { takePickedFiles } from './pickedFiles';
 import styles from './snimanje.module.css';
 
 /** Obris majice u pregledu: pomoć pri kadriranju (ne ograničava što se smije slikati). */
@@ -22,23 +23,29 @@ interface CameraViewProps {
   /** Greška prethodnog pokušaja (npr. slika se nije mogla obraditi). */
   error: string | null;
   onPhoto: (photo: Blob) => void;
+  /** Slike odabrane iz galerije (može ih biti više odjednom). */
+  onGallery: (photos: File[]) => void;
 }
 
 /**
  * Kamera uživo + okidač. Ako kamera uživo nije dostupna, okidač otvara kameru uređaja
- * (<input capture>), a "Iz galerije" bira postojeću sliku.
+ * (<input capture>), a "Iz galerije" bira postojeće slike (jednu ili više odjednom).
  */
-export function CameraView({ lastSaved, error, onPhoto }: CameraViewProps) {
+export function CameraView({ lastSaved, error, onPhoto, onGallery }: CameraViewProps) {
   const { attachVideo, status, capture } = useCamera();
   const deviceCameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const shooting = useRef(false);
   const live = status === 'ready';
 
-  function fromInput(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ''; // dopusti ponovni odabir iste datoteke
+  function fromDeviceCamera(event: ChangeEvent<HTMLInputElement>) {
+    const [file] = takePickedFiles(event);
     if (file) onPhoto(file);
+  }
+
+  function fromGallery(event: ChangeEvent<HTMLInputElement>) {
+    const files = takePickedFiles(event);
+    if (files.length > 0) onGallery(files);
   }
 
   async function shoot() {
@@ -93,14 +100,15 @@ export function CameraView({ lastSaved, error, onPhoto }: CameraViewProps) {
           Bez slikanja
         </Link>
         <button type="button" className={styles.shutter} aria-label="Slikaj komad" onClick={() => void shoot()} />
-        <button type="button" className={`${styles.linkButton} ${styles.linkEnd}`} onClick={() => galleryRef.current?.click()}>
+        <button type="button" className={`${styles.linkButton} ${styles.linkEnd} ${styles.linkStack}`} onClick={() => galleryRef.current?.click()}>
           Iz galerije
+          <span className={styles.linkCaption}>više slika odjednom</span>
         </button>
       </div>
 
       {/* "capture" na mobitelu otvara kameru uređaja, na računalu običan odabir datoteke */}
-      <input ref={deviceCameraRef} type="file" accept="image/*" capture="environment" hidden onChange={fromInput} />
-      <input ref={galleryRef} type="file" accept="image/*" hidden onChange={fromInput} />
+      <input ref={deviceCameraRef} type="file" accept="image/*" capture="environment" hidden onChange={fromDeviceCamera} />
+      <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={fromGallery} />
     </div>
   );
 }

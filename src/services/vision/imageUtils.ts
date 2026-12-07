@@ -29,6 +29,42 @@ export async function downscale(blob: Blob, maxSide: number): Promise<Blob> {
   return toBlob(canvas);
 }
 
+/**
+ * Mala sličica za popise. Veliku fotografiju se dekodira već smanjenu (štedi memoriju kad ih je
+ * mnogo), a neki preglednici zanemaruju tu mogućnost, pa se po potrebi smanjuje i ručno.
+ */
+export async function thumbnail(blob: Blob, maxSide: number): Promise<Blob> {
+  const bitmap = await createImageBitmap(blob, { resizeWidth: maxSide, resizeQuality: 'medium' });
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = createCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return toBlob(canvas, 'image/webp', 0.8);
+}
+
+/**
+ * Stavlja sliku (npr. izrezak komada s prozirnom pozadinom) na kvadratnu podlogu jednolike boje, bez
+ * rezanja. Model za procjenu vrste tako vidi cijeli komad, a ne ono što je ostalo "ispod" prozirnih piksela.
+ * Mali razmak oko komada oponaša fotografije proizvoda na kojima je model učio.
+ */
+export async function flattenOnSquare(blob: Blob, side: number, background = '#c8c8c8'): Promise<Blob> {
+  const bitmap = await decode(blob);
+  const canvas = createCanvas(side, side);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    bitmap.close();
+    return blob;
+  }
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, side, side);
+  const scale = (side * 0.92) / Math.max(bitmap.width, bitmap.height);
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  ctx.drawImage(bitmap, Math.round((side - width) / 2), Math.round((side - height) / 2), width, height);
+  bitmap.close();
+  return toBlob(canvas, 'image/png');
+}
+
 /** Podaci o pikselima smanjene slike (za izračun boje). */
 export async function sampleImageData(blob: Blob, side = 64): Promise<ImageData> {
   const bitmap = await decode(blob);

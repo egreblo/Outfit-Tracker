@@ -9,6 +9,7 @@ export * from './stats';
 export * from './forgotten';
 export * from './suggestions';
 export * from './recognition';
+export * from './kindGuess';
 export * from './generator';
 export * from './random';
 export * from './ports';

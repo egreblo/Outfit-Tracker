@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { formatDays, formatDayLong, formatDayShort, formatRecognized } from './format';
+import { formatDays, formatDayLong, formatDayShort, formatPhotos, formatRecognized } from './format';
 
 describe('format', () => {
+  it('formatPhotos slaže broj i oblik', () => {
+    expect(formatPhotos(1)).toBe('1 slika');
+    expect(formatPhotos(2)).toBe('2 slike');
+    expect(formatPhotos(4)).toBe('4 slike');
+    expect(formatPhotos(5)).toBe('5 slika');
+    expect(formatPhotos(12)).toBe('12 slika');
+    expect(formatPhotos(14)).toBe('14 slika');
+    expect(formatPhotos(21)).toBe('21 slika');
+    expect(formatPhotos(22)).toBe('22 slike');
+  });
+
   it('formatDays koristi ispravan oblik', () => {
     expect(formatDays(1)).toBe('1 dan');
     expect(formatDays(2)).toBe('2 dana');

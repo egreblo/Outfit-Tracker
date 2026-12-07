@@ -34,6 +34,13 @@ export function formatRecognized(n: number): string {
   return `Prepoznato ${n} komada`;
 }
 
+/** 1 slika, 2 slike, 5 slika, 12 slika, 21 slika, 22 slike… */
+export function formatPhotos(n: number): string {
+  const lastTwo = n % 100;
+  const last = n % 10;
+  return `${n} ${last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'slike' : 'slika'}`;
+}
+
 /** 1 dan, 2 dana, 5 dana, 21 dan… */
 export function formatDays(n: number): string {
   const lastTwo = n % 100;

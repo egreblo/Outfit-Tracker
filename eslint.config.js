@@ -56,6 +56,9 @@ export default tseslint.config(
     },
   },
 
+  // Skripte za razvoj (npr. izračun otisaka za procjenu vrste) rade u Nodeu.
+  { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
+
   // --- Pravila slojeva (od "najčišćeg" prema "najprljavijem") ---------------
   // domain: čista logika i sučelja (portovi). Ne zna ni za što drugo.
   layerRule(

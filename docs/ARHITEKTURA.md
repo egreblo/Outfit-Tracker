@@ -50,6 +50,7 @@ Zamjena usluge (npr. druga prognoza) = novi adapter + jedna linija u `container.
 
 Slika komada: `services/vision` (ML u Web Workeru) uklanja pozadinu i određuje boju prije spremanja.
 Ako ML ne uspije, sprema se izvorna slika — spremanje nikad ne pada zbog ML-a.
+Čarobnjak ima i skupnu inačicu (više slika iz galerije odjednom), vidi dolje.
 
 ### Čarobnjak za unos (`features/snimanje/`)
 
@@ -64,6 +65,72 @@ SnimanjePage      stanje i tok: kamera → obrada → čarobnjak → spremanje �
 
 Faza (kamera / obrada / čarobnjak) se izvodi iz stanja (`captured`, `shot`), nema posebnog "stroja stanja".
 Kamera se pokreće samo dok je `CameraView` prikazan, pa se gasi sama pri prelasku na čarobnjak.
+
+### Skupni unos: više slika iz galerije odjednom (`features/snimanje/`)
+
+Nije poseban ekran nego proširenje `/dodaj`: "Iz galerije" dopušta odabir više slika. Jedna slika ide
+običnim tokom, dvije ili više preuzima `BatchFlow`.
+
+```
+SnimanjePage      useBatch() + odluka: jedna slika → običan tok, više slika → BatchFlow
+  BatchFlow       faze skupnog unosa i radnje (spremi, preskoči, prekini), koristi isti DetailsWizard
+    BatchReview   pregled odabranih slika: sličice, uklanjanje, "Dodaj još", "Obradi slike (N)"
+    BatchDone     sažetak: koliko je spremljeno, a koliko preskočeno
+  useBatch.ts     React + modeli: sličice, redoslijed obrade, otkazivanje, oslobađanje privremenih adresa
+  batch.ts        ČISTO stanje: slike, njihov status, napredak, tekst brojača (+ test)
+```
+
+1. **Pregled** (`stage: 'review'`): odabrane slike se vide kao sličice (`vision.thumbnail`, izrađuju se jedna
+   po jedna da se ne troši memorija). Slike se mogu ukloniti ili dodati još.
+2. **"Obradi slike"** pokreće obradu u pozadini, **jednu po jednu**: `removeBackground` → `dominantColor` →
+   `guessKinds`. Korisnik ne čeka kraj: čim je prva slika obrađena otvara se čarobnjak, a ostale se obrađuju
+   dok se upisuju podaci. Ako korisnik stigne obradu, vidi `ProcessingView` s tipkom "Preskoči ovu sliku".
+3. **Unos podataka** (`stage: 'working'`): isti `DetailsWizard`, ali s `batch` propom: u zaglavlju je "Preskoči"
+   (umjesto "Slikaj ponovno"), u sažetku "Spremi odmah" (komad se može spremiti u bilo kojem koraku), a zadnja
+   tipka je "Spremi i sljedeći" ("Spremi i završi" na zadnjoj slici). U prvom koraku je vrsta već odabrana prema
+   procjeni, a uz nju su još dvije moguće vrste (`suggestedKinds`).
+4. **Pokazatelj:** gornja traka (`TopBar`) umjesto dnevnog cilja prikazuje "Komad 3 od 12 · još 9", traku
+   napretka (riješeno / ukupno) i, dok obrada traje, "Obrada slika: 5 od 12" (`batchProgress`, `formatBatchCounter`).
+5. **Gotovo** (`stage: 'done'`): sažetak ("7 spremljeno", "2 preskočeno"), "Pogledaj ormar" i "Dodaj još".
+
+Faza je izvedena iz stanja (`batchStage`), a stanje je čista funkcija `batch.ts` nad popisom slika, od kojih
+svaka ima `status` (`queued → processing → ready | failed`) i `outcome` (`saved | skipped`). Istina o stanju je u
+`useBatch` (ref + React stanje kao kopija za crtanje), pa asinkrona petlja uvijek vidi najnovije stanje.
+Prekid (✕, "Gotovo" ili odlazak s ekrana) povećava `epoch`, pa rezultati obrade koja je još u tijeku nestaju
+bez traga; privremene adrese slika (`URL.createObjectURL`) oslobađaju se pri prekidu i odlasku s ekrana.
+
+**Ograničenja:** skupni unos živi samo u memoriji. Spremljeni komadi ostaju spremljeni, ali ako se ekran
+napusti, neobrađene slike treba ponovno odabrati (✕ i "Gotovo" traže potvrdu dok ih ima, a tipka "natrag"
+preglednika ne traži). Pri prvom korištenju se
+preuzimaju dva modela (uklanjanje pozadine ~44 MB, procjena vrste ~43 MB), pa je bolje biti na Wi-Fi mreži.
+Obrada je jedna slika po jedna (na mobitelu nekoliko sekundi po slici).
+
+### Procjena vrste sa slike (`services/vision/` + `domain/kindGuess.ts`)
+
+Metoda je "zero-shot" s modelom MobileCLIP-S0: model slici pridruži otisak (vektor brojeva), a isto je
+unaprijed učinjeno s opisima svake vrste ("a pair of jeans", "a knitted sweater"…). Vrsta čiji se opis
+najbolje slaže sa slikom je procjena.
+
+```
+services/vision/kindModel.ts          JEDINO mjesto koje određuje što se modelu pita: model, prefiks, opisi po vrsti
+scripts/kindEmbeddings.mjs            (npm run kind-embeddings) izračuna otiske opisa → kindEmbeddings.json
+services/vision/kindEmbeddings.json   otisci opisa; aplikacija ih samo čita (nije potreban tekstualni model u pregledniku)
+services/vision/kindGuess.worker.ts   model za slike (~43 MB) u Web Workeru → otisak slike
+services/vision/zeroShot.ts           ČISTO: sličnost slike i opisa (najbolji opis po vrsti)
+domain/kindGuess.ts                   ČISTO: sličnosti → vjerojatnosti (softmax) → prve tri vrste
+```
+
+- Slika se prije modela stavlja na kvadratnu sivu podlogu (`flattenOnSquare`), da prozirna pozadina izrezanog
+  komada ne utječe na rezultat, a komad se ne reže.
+- Vjerojatnosti su preoptimistične, pa **nema praga pouzdanosti**: uvijek je odabrana najvjerojatnija vrsta,
+  a nude se prve tri (`GUESS_COUNT`). Pogreške su uglavnom unutar iste skupine (majica ↔ košulja, jakna ↔ kaput).
+- Probni rezultat na 120 malih fotografija proizvoda iz javnog skupa: prva vrsta točna u ~85 % slučajeva,
+  među prve tri u ~97 %. Na stvarnim fotografijama komada iz ormara točnost može biti drukčija.
+- **Model mora raditi u punoj preciznosti (`dtype: 'fp32'`):** kvantizirana (q8) inačica daje besmislene otiske
+  (točnost na razini slučajnog pogađanja).
+- `kindEmbeddings.test.ts` pada ako se opisi ili model u `kindModel.ts` izmijene, a `npm run kind-embeddings` nije
+  ponovno pokrenut (otisci nose "otisak prstiju" opisa).
+- `VisionService.guessKinds` nikad ne baca grešku: ako procjena ne uspije, vraća prazan popis i vrsta se bira ručno.
 
 ### Prepoznavanje outfita sa slike (`features/outfit/`)
 
@@ -135,6 +202,18 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
 - Novi dio odjeće (npr. torba): `GARMENT_PARTS` i `PART_ACCEPTS` u domeni, `partLabel`/`partQuestion` u `i18n/hr.ts`
   (TypeScript ne da dalje dok ih ne dodaš) i oznaka u `LABEL_TO_PART`.
 
+**Podesiti procjenu vrste sa slike ili skupni unos**
+- Opisi vrsta i prefiks upita: `KIND_DESCRIPTIONS` i `KIND_PROMPT_PREFIX` u `services/vision/kindModel.ts`, zatim
+  `npm run kind-embeddings` (jednom preuzme tekstualni model, ~160 MB, i prepiše `kindEmbeddings.json`).
+- Nova vrsta odjeće: uz postojeći recept dodaj opise u `KIND_DESCRIPTIONS` (TypeScript ne da dalje dok ih ne
+  dodaš) i pokreni `npm run kind-embeddings`.
+- Drugi model: `KIND_MODEL_ID` u `kindModel.ts` pa ponovno `npm run kind-embeddings`. Provjeri `dtype` u
+  `kindGuess.worker.ts` (kvantizirane inačice znaju dati loše otiske) i licencu modela.
+- Koliko se vrsta nudi: `GUESS_COUNT` u `domain/kindGuess.ts` (+ test). Veličina sličica u pregledu:
+  `THUMBNAIL_SIDE` u `useBatch.ts`.
+- Što se događa sa slikom u skupnom unosu (redoslijed koraka obrade): `processEntry` u `useBatch.ts`;
+  pravila stanja (status, napredak, tekst brojača): `batch.ts`.
+
 **Novu vanjsku uslugu (npr. drugi API za prognozu)**
 1. Sučelje u `domain/ports.ts` (ili postojeće).
 2. Adapter u `services/<ime>/` + test s lažnim `fetch`-om (vidi `weather.test.ts`).
@@ -159,7 +238,9 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
 - `domain/*.test.ts` — logika (najvažniji testovi, brzi, bez preglednika).
 - `data/local/repositories.test.ts` — lokalna baza (lažni IndexedDB).
 - `data/supabase/mappers.test.ts`, `services/**/*.test.ts` — mapiranje i usluge.
-- `features/**/*.test.ts` — čista logika ekrana (nacrt predmeta, koraci čarobnjaka), `lib/*.test.ts` — formatiranje i geometrija kamere.
+- `features/**/*.test.ts` — čista logika ekrana (nacrt predmeta, koraci čarobnjaka, stanje skupnog unosa), `lib/*.test.ts` — formatiranje i geometrija kamere.
+- `domain/kindGuess.test.ts`, `services/vision/zeroShot.test.ts`, `services/vision/kindEmbeddings.test.ts` — procjena vrste
+  (matematika i provjera da su otisci opisa ažurni). Sam model se ne testira automatski, nego u pregledniku.
 - Ekrani se zasad provjeravaju ručno; kad dođe vrijeme, dodaj Playwright.
 
 ## Odluke koje vrijedi znati
@@ -168,9 +249,9 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
 - **Supabase PKCE** tok prijave: poveznice iz e-pošte vraćaju `?code=…`, a ne `#…`, pa se ne sudaraju s HashRouterom.
 - **Uklanjanje pozadine** koristi `AutoModel` + `AutoProcessor` (kao kartica modela RMBG-1.4), a ne
   `pipeline('background-removal')`: pipeline odbija taj model zbog neobičnog `model_type` u njegovom config.json.
-- **Dva ML modela, dva workera** (`backgroundRemoval.worker.ts`, `garmentDetection.worker.ts`) s istim protokolom poruka;
-  `workerClient.ts` je zajednički "klijent" koji ih lijeno pokreće. Modeli se preuzimaju pri prvom korištenju (~44 MB odnosno ~28 MB)
-  i pamte u pregledniku. Licence modela su u README-u.
+- **Tri ML modela, tri workera** (`backgroundRemoval.worker.ts`, `garmentDetection.worker.ts`, `kindGuess.worker.ts`) s istim
+  protokolom poruka; `workerClient.ts` je zajednički "klijent" koji ih lijeno pokreće. Modeli se preuzimaju pri prvom korištenju
+  (~44 MB, ~28 MB odnosno ~43 MB) i pamte u pregledniku. Licence modela su u README-u.
 - **Kamera uživo** traži https (ili localhost) i dopuštenje korisnika; ako nije dostupna, okidač otvara kameru uređaja (`<input capture>`).
 - **Datumi** su tekst `"YYYY-MM-DD"` (lokalni dan), a "danas" se funkcijama domene uvijek prosljeđuje — zato su deterministične.
 - **Cijene** su cijeli brojevi u centima (nema grešaka zaokruživanja).
