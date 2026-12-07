@@ -20,7 +20,7 @@ export default defineConfig({
         short_name: 'Ormar',
         description: 'Prati što stvarno nosiš i nosi više onoga što imaš.',
         lang: 'hr',
-        theme_color: '#2F5D50',
+        theme_color: '#F6F5F1',
         background_color: '#F6F5F1',
         display: 'standalone',
         orientation: 'portrait',

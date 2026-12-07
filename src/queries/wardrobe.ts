@@ -51,7 +51,10 @@ export function useWardrobe() {
   };
 }
 
-/** Adresa slike komada (null ako je nema). */
+/**
+ * Adresa slike komada (null ako je nema). Kad se ključ promijeni (npr. nakon uređivanja slike), prijašnja slika
+ * ostaje prikazana dok se nova ne učita, pa slika ne "zatreperi" na prazno.
+ */
 export function useImageUrl(key: string | null | undefined) {
   const { images } = useServices();
   return useQuery({
@@ -59,6 +62,7 @@ export function useImageUrl(key: string | null | undefined) {
     queryFn: () => images.getUrl(key as string),
     enabled: Boolean(key),
     staleTime: 30 * 60 * 1000,
+    placeholderData: (previous) => (key ? previous : undefined),
   });
 }
 

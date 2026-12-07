@@ -7,6 +7,7 @@
  * (React StrictMode dvaput pokreće efekte) ne bi pokrenula dvaput.
  */
 import { useEffect, useRef, useState } from 'react';
+import type { ColorSample } from '@/domain';
 import { useServices } from '@/queries';
 import {
   addEntries,
@@ -21,6 +22,7 @@ import {
   markReady,
   nextToProcess,
   removeEntry,
+  replacePhoto,
   setThumbnail,
   startBatch,
   type Batch,
@@ -154,6 +156,25 @@ export function useBatch() {
     change((current) => markOutcome(current, id, outcome));
   }
 
+  /**
+   * Korisnik je ručno uredio sliku (obrisao ostatke pozadine): nova slika zamjenjuje staru, a boja se prepoznaje
+   * iznova. Vraća novu boju da čarobnjak može ažurirati nacrt ako je korisnik nije sam birao.
+   */
+  async function editPhoto(id: number, blob: Blob): Promise<ColorSample> {
+    const own = session.current;
+    const epoch = own.epoch;
+    const color = await vision.dominantColor(blob);
+    if (own.epoch !== epoch || !hasEntry(own.batch, id)) return color; // skupni unos je u međuvremenu prekinut
+    const previous = own.batch.entries.find((entry) => entry.id === id)?.result?.url;
+    const url = track(URL.createObjectURL(blob));
+    change((current) => replacePhoto(current, id, { blob, url, color }));
+    if (previous) {
+      URL.revokeObjectURL(previous);
+      own.urls.delete(previous);
+    }
+    return color;
+  }
+
   /** Prekida skupni unos i vraća ekran na običnu kameru. */
   function reset() {
     const own = session.current;
@@ -174,6 +195,7 @@ export function useBatch() {
     remove,
     start,
     finish,
+    editPhoto,
     reset,
   };
 }

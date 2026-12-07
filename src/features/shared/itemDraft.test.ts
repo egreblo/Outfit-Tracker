@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyKind, centsToInput, draftFromItem, draftToNewItem, emptyDraft, parsePriceToCents, suggestName } from './itemDraft';
+import { applyKind, centsToInput, draftFromItem, draftToNewItem, emptyDraft, parsePriceToCents, suggestName, withColor } from './itemDraft';
+import { colorRef, PALETTE } from '@/domain';
 import { makeItem } from '@/domain/testing';
 
 describe('draft', () => {
@@ -28,6 +29,16 @@ describe('draft', () => {
     const draft = { ...emptyDraft('jacket'), brand: '  Zara ', size: '', price: '45,00' };
     const item = draftToNewItem(draft, 'Crna jakna');
     expect(item).toMatchObject({ name: 'Crna jakna', zone: 'body', layer: 'outer', brand: 'Zara', size: null, priceCents: 4500 });
+  });
+
+  it('withColor mijenja samo boju (oznaku i nijansu) i ne dira ostalo', () => {
+    const draft = { ...emptyDraft('shirt'), brand: 'Zara', price: '20' };
+    const blue = withColor(draft, colorRef('blue'));
+    expect(blue).toMatchObject({ colorName: 'blue', colorHex: PALETTE.blue, brand: 'Zara', price: '20', kind: 'shirt' });
+    expect(draft.colorName).toBe('white'); // izvorni nacrt je netaknut
+
+    // nijansa prepoznata sa slike ne mora biti ona iz palete
+    expect(withColor(draft, { name: 'green', hex: '#556B2F' })).toMatchObject({ colorName: 'green', colorHex: '#556B2F' });
   });
 
   it('suggestName slaže naziv iz vrste i boje', () => {

@@ -13,6 +13,7 @@ import {
   markReady,
   nextToProcess,
   removeEntry,
+  replacePhoto,
   setThumbnail,
   startBatch,
   type Batch,
@@ -93,6 +94,25 @@ describe('batch', () => {
     expect(after.entries[1]).toMatchObject({ status: 'ready', result });
 
     expect(markFailed(after, 1).entries[0]?.status).toBe('failed');
+  });
+
+  it('replacePhoto mijenja sliku i boju obrađene slike, a procjena vrste ostaje', () => {
+    const ready = markReady(startBatch(batchOf(2)), 1, { ...result, backgroundRemoved: false });
+    const edited = { blob: photo(), url: 'blob:edited', color: { name: 'blue' as const, hex: '#3E5F8A' } };
+
+    const after = replacePhoto(ready, 1, edited);
+    expect(after.entries[0]?.result).toMatchObject({ url: 'blob:edited', color: edited.color, backgroundRemoved: true, guesses: result.guesses });
+    expect(after.entries[0]?.status).toBe('ready');
+    expect(ready.entries[0]?.result?.url).toBe('blob:cutout'); // staro stanje je netaknuto
+  });
+
+  it('replacePhoto ne dira slike koje nisu obrađene ni druge slike', () => {
+    const batch = markReady(startBatch(batchOf(2)), 1, result);
+    const edited = { blob: photo(), url: 'blob:edited', color: result.color };
+    // slika 2 još nema rezultat: nema što zamijeniti
+    expect(replacePhoto(batch, 2, edited).entries[1]?.result).toBeNull();
+    // zamjena slike 2 ne dira sliku 1
+    expect(replacePhoto(batch, 2, edited).entries[0]?.result?.url).toBe('blob:cutout');
   });
 
   it('setThumbnail i hasEntry', () => {

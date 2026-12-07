@@ -419,6 +419,28 @@
 .shotNote[data-warn='true'] {
   color: var(--s-warn);
 }
+/* Boja komada: dodir otvara ploču za promjenu boje. Površina za dodir (36 px) je viša od oznake. */
+.colorButton {
+  align-self: flex-start;
+  min-height: 36px;
+  margin: -6px 0;
+  padding: 0 4px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--s-accent);
+}
+.colorDot {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
 .retake {
   width: 44px;
   height: 44px;
@@ -705,11 +727,6 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--accent);
-}
-.twoCols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 
 .summary {

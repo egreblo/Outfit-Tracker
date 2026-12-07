@@ -4,7 +4,7 @@ import { GENDERS } from '@/domain';
 import { genderLabel } from '@/i18n/hr';
 import { useAuthActions, useAuthSession, useSaveProfile, useServices } from '@/queries';
 import { Button } from '@/ui/Button';
-import { Group, Switch, TextField } from '@/ui/Field';
+import { FieldRow, Group, Switch, TextField } from '@/ui/Field';
 import { Silhouette, type SilhouetteGarment } from '@/ui/silhouette/Silhouette';
 import styles from './profil.module.css';
 
@@ -69,10 +69,10 @@ export function ProfilForm({ initial }: { initial: Profile }) {
         <h2 className="title-md">Osobni podaci</h2>
         <TextField label="Ime" value={draft.displayName} onChange={(e) => set('displayName', e.target.value)} />
         <TextField label="E-mail" type="email" value={session?.email ?? ''} readOnly />
-        <div className={styles.twoCols}>
+        <FieldRow>
           <TextField label="Datum rođenja" type="date" value={draft.birthDate ?? ''} onChange={(e) => set('birthDate', e.target.value || null)} />
           <TextField label="Visina (cm)" inputMode="numeric" value={draft.heightCm ?? ''} onChange={(e) => set('heightCm', e.target.value ? Number(e.target.value) || null : null)} />
-        </div>
+        </FieldRow>
         <div className="stack" style={{ '--gap': '8px' } as React.CSSProperties}>
           <TextField label="Grad (za prognozu)" value={cityQuery} onChange={(e) => setCityQuery(e.target.value)} />
           <Button variant="secondary" disabled={searching || cityQuery.trim().length < 2} onClick={() => void searchCity()}>

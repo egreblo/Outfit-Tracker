@@ -2,8 +2,24 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 28px var(--page-pad) 32px;
+  padding: calc(28px + env(safe-area-inset-top)) var(--page-pad) 32px;
   min-height: 100dvh;
+}
+/*
+ * Sigurni gornji rub (statusna traka, "notch"): obojan bojom aplikacije. Sadržaj koji se pomiče ispod njega
+ * tako ne prosijava kroz sustavsku traku (gdje bi ga sustav zamutio). Bez ruba (računalo, Android) visina je 0.
+ */
+.page::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 30;
+  width: min(100%, var(--column-max));
+  height: env(safe-area-inset-top);
+  transform: translateX(-50%);
+  background: var(--bg);
+  pointer-events: none;
 }
 .withTabBar {
   padding-bottom: calc(var(--tabbar-height) + 28px + env(safe-area-inset-bottom));

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Icon } from '@/ui/Icon';
+import { PhotoViewer } from '@/ui/PhotoViewer';
 import styles from './artikl.module.css';
 
 interface PhotoPickerProps {
@@ -11,10 +12,12 @@ interface PhotoPickerProps {
   progress: number | null;
   onFile: (file: File) => void;
   onRemove: () => void;
+  /** Spremanje slike nakon ručnog uređivanja (brisanje pozadine gumicom). Bez toga se slika samo povećava. */
+  onEdit?: (image: Blob) => Promise<void> | void;
 }
 
-/** Odabir slike: kamera (na mobitelu), galerija ili bez slike. */
-export function PhotoPicker({ imageUrl, processing, progress, onFile, onRemove }: PhotoPickerProps) {
+/** Odabir slike: kamera (na mobitelu), galerija ili bez slike. Dodir na sliku otvara je na cijelom ekranu. */
+export function PhotoPicker({ imageUrl, processing, progress, onFile, onRemove, onEdit }: PhotoPickerProps) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
 
@@ -27,7 +30,13 @@ export function PhotoPicker({ imageUrl, processing, progress, onFile, onRemove }
   return (
     <div className={styles.photo}>
       <div className={styles.preview} aria-live="polite">
-        {imageUrl ? <img src={imageUrl} alt="Slika komada" /> : <span className="muted">Bez slike</span>}
+        {imageUrl ? (
+          <PhotoViewer className={styles.previewButton} src={imageUrl} alt="Slika komada" onEdit={onEdit}>
+            <img src={imageUrl} alt="" />
+          </PhotoViewer>
+        ) : (
+          <span className="muted">Bez slike</span>
+        )}
         {processing && (
           <div className={styles.processing}>
             <div className={styles.spinner} aria-hidden="true" />

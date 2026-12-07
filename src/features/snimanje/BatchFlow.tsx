@@ -85,6 +85,7 @@ export function BatchFlow({ controller, onSaved }: BatchFlowProps) {
           saving={save.isPending}
           error={error}
           onSave={(draft) => void saveEntry(entry, draft)}
+          onPhotoEdited={(photo) => controller.editPhoto(entry.id, photo)}
           batch={{ remaining: progress.remaining, onSkip: () => skip(entry) }}
         />
       );

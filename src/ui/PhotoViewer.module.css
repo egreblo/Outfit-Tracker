@@ -1,0 +1,106 @@
+/*
+ * Sličica koja se otvara na cijelom ekranu. Klasa okvira (className) daje veličinu, zaobljenost i pozadinu;
+ * ovdje je samo ono što je potrebno da bude gumb, pa ne nadjačava izgled okvira.
+ */
+.trigger {
+  position: relative;
+  padding: 0;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: zoom-in;
+}
+/* Mala oznaka u kutu: sličica se može povećati. */
+.badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(20, 26, 23, 0.62);
+  color: #fff;
+  pointer-events: none;
+}
+
+/* --- Pregled preko cijelog ekrana ------------------------------------------------ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  /* Potpuno neprozirno: kroz providnu pozadinu bi se nazirao sadržaj ispod (naslovi, gumbi). */
+  background: #141a17;
+  color: #fff;
+  overscroll-behavior: contain;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-out;
+}
+.bar {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  pointer-events: none;
+}
+.close {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  pointer-events: auto;
+}
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 16px;
+  border-radius: 24px;
+  background: #edebe4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.footer {
+  position: relative;
+  flex: none;
+  min-height: 16px;
+  display: flex;
+  justify-content: center;
+  padding: 16px 20px max(16px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.edit {
+  min-height: 48px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: #9fd0bf;
+  font-size: 15px;
+  font-weight: 700;
+  color: #14231d;
+  pointer-events: auto;
+}

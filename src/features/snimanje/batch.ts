@@ -92,6 +92,18 @@ export function markFailed(batch: Batch, id: number): Batch {
   return updateEntry(batch, id, (entry) => ({ ...entry, status: 'failed' }));
 }
 
+/** Nova slika komada nakon ručnog uređivanja (npr. obrisana pozadina). Procjena vrste ostaje, jer je komad isti. */
+export interface EditedPhoto {
+  blob: Blob;
+  url: string;
+  color: ColorSample;
+}
+
+/** Zamjenjuje sliku obrađene slike uređenom. Ručno uređena slika nema ostataka pozadine, pa vrijedi kao uklonjena pozadina. */
+export function replacePhoto(batch: Batch, id: number, photo: EditedPhoto): Batch {
+  return updateEntry(batch, id, (entry) => (entry.result ? { ...entry, result: { ...entry.result, ...photo, backgroundRemoved: true } } : entry));
+}
+
 /** Korisnik je sliku riješio: spremio je ili preskočio. */
 export function markOutcome(batch: Batch, id: number, outcome: EntryOutcome): Batch {
   return updateEntry(batch, id, (entry) => ({ ...entry, outcome }));

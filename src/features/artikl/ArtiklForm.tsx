@@ -2,16 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ARCHIVE_REASONS,
-  COLOR_NAMES,
   CONDITIONS,
   FITS,
   KIND_CATEGORY_IDS,
   KIND_INFO,
   KINDS_BY_CATEGORY,
-  PALETTE,
   SEASONS,
   TEMP_BANDS,
   categoryOfKind,
+  colorRef,
   firstKindOf,
   type ArchiveReason,
   type Id,
@@ -31,11 +30,12 @@ import {
 import { useArchiveItem, useImageUrl, useRemoveItem, useSaveItem, useServices } from '@/queries';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
-import { Group, Switch, TextArea, TextField } from '@/ui/Field';
+import { ColorPicker } from '@/ui/ColorPicker';
+import { FieldRow, Group, Switch, TextArea, TextField } from '@/ui/Field';
 import { Page, PageHeader } from '@/ui/Page';
 import { GarmentPreview } from '@/ui/silhouette/GarmentPreview';
 import { PhotoPicker } from './PhotoPicker';
-import { applyKind, draftToNewItem, suggestName, type ItemDraft } from '../shared/itemDraft';
+import { applyKind, draftToNewItem, suggestName, withColor, type ItemDraft } from '../shared/itemDraft';
 import styles from './artikl.module.css';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
@@ -86,12 +86,26 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
       const cutout = await vision.removeBackground(file, setProgress);
       const sample = await vision.dominantColor(cutout);
       setPhoto({ blob: cutout, url: URL.createObjectURL(cutout) });
-      setDraft((d) => ({ ...d, colorName: sample.name, colorHex: sample.hex }));
+      setDraft((d) => withColor(d, sample));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Slika se nije mogla obraditi.');
     } finally {
       setProcessing(false);
       setProgress(null);
+    }
+  }
+
+  /**
+   * Slika je uređena gumicom. Spremljenom artiklu se nova slika sprema odmah, a stara briše (isto kao pri
+   * zamjeni slike); ostale nespremljene izmjene u formi ostaju kakve jesu. Ako je slika tek odabrana i još nije
+   * spremljena, samo se zamjenjuje i sprema zajedno s artiklom. Greška se prikazuje u uređivaču.
+   */
+  async function handlePhotoEdited(edited: Blob) {
+    if (itemId && !photo) {
+      const saved = await save.mutateAsync({ id: itemId, values: draftToNewItem(initial, suggestName(initial)), photo: edited, previousPhotoKey: draft.photoKey });
+      set('photoKey', saved.photoKey);
+    } else {
+      setPhoto({ blob: edited, url: URL.createObjectURL(edited) });
     }
   }
 
@@ -129,6 +143,7 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
             processing={processing}
             progress={progress}
             onFile={(file) => void handleFile(file)}
+            onEdit={handlePhotoEdited}
             onRemove={() => {
               setPhoto(null);
               set('photoKey', null);
@@ -178,20 +193,7 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
           )}
 
           <Group label="Boja">
-            <div className={styles.swatches}>
-              {COLOR_NAMES.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={colorLabel[name]}
-                  aria-pressed={draft.colorName === name}
-                  className={styles.swatch}
-                  onClick={() => setDraft((d) => ({ ...d, colorName: name, colorHex: PALETTE[name] }))}
-                >
-                  <span style={{ background: PALETTE[name] }} />
-                </button>
-              ))}
-            </div>
+            <ColorPicker value={draft.colorName} onChange={(name) => setDraft((d) => withColor(d, colorRef(name)))} />
             <span className="muted" style={{ fontSize: 12 }}>Odabrano: {colorLabel[draft.colorName]}</span>
           </Group>
         </section>
@@ -264,10 +266,10 @@ export function ArtiklForm({ initial, itemId }: ArtiklFormProps) {
               ))}
             </div>
           </Group>
-          <div className={styles.twoCols}>
+          <FieldRow>
             <TextField label="Cijena (€)" inputMode="decimal" placeholder="0,00" value={draft.price} onChange={(e) => set('price', e.target.value)} />
             <TextField label="Datum kupnje" type="date" value={draft.purchasedOn} onChange={(e) => set('purchasedOn', e.target.value)} />
-          </div>
+          </FieldRow>
           <TextField label="Trgovina" hint="nije obavezno" placeholder="npr. trgovina ili webshop" value={draft.store} onChange={(e) => set('store', e.target.value)} />
           <TextArea label="Bilješka" hint="nije obavezno" placeholder="Savjeti za pranje, popravci, kad se nosi…" value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
         </section>

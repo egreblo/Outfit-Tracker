@@ -35,8 +35,13 @@
   --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
 
   --page-pad: 20px;
-  --tabbar-height: 72px;
+  /* Visina donje trake bez sigurnog donjeg ruba uređaja (4 + 48 + 8 + obrub); vidi TabBar.module.css. */
+  --tabbar-height: 61px;
   --column-max: 480px;
+
+  /* Pozadina cijelog zaslona, i ispod sadržaja: vidi se pri "preskakanju" na kraju stranice (iOS) i oko stupca. */
+  --canvas: var(--bg);
+  color-scheme: light;
 }
 
 *,
@@ -51,8 +56,15 @@ body {
   min-height: 100%;
 }
 
+/*
+ * Pozadina je na html elementu, a ne samo na body: iOS pri povlačenju preko kraja stranice prikazuje
+ * pozadinu html elementa (inače je to bijela). body je prozirno i pokazuje istu boju.
+ */
+html {
+  background-color: var(--canvas);
+}
+
 body {
-  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15px;

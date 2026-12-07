@@ -1,0 +1,46 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+/* S nazivima ispod kružića ima manje stupaca (naziv "Svijetloplava" je dug). */
+.named {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.swatch {
+  justify-self: center;
+  min-width: 44px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+}
+.ring {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.dot {
+  flex: 1;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 50%;
+}
+.swatch[aria-pressed='true'] .ring {
+  border-color: var(--brand);
+}
+.name {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.swatch[aria-pressed='true'] .name {
+  font-weight: 600;
+  color: var(--ink);
+}

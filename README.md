@@ -52,7 +52,9 @@ i daje recepte "kako dodati…" (novu vrstu odjeće, novi ekran, novo polje na a
 Gotovo: ormar (popis, filteri, dodavanje/uređivanje, arhiva), brzi unos komada (kamera,
 uklanjanje pozadine, prepoznavanje boje i koraci čarobnjaka; ML u pregledniku), **skupni unos**
 (više slika iz galerije odjednom: svima se uklanja pozadina i procjenjuje vrsta, a podaci se
-upisuju slika po sliku uz pokazatelj koliko ih je ostalo), naslovnica
+upisuju slika po sliku uz pokazatelj koliko ih je ostalo), **pregled slike preko cijelog ekrana** i
+**ručno brisanje pozadine prstom** (gumica promjenjive veličine, zumiranje, poništi; uređena slika
+zamjenjuje staru), promjena boje komada pri unosu, naslovnica
 s prognozom i siluetom "obučenom" u zadnji outfit, bilježenje outfita ručno ili **slikom**
 (prepoznavanje odjeće u pregledniku, ekrani Potvrda i Zamijeni, točnost se mjeri na uređaju),
 generator outfita, zaboravljeni komadi s eskalacijom, profil (statistika, spol, proporcije

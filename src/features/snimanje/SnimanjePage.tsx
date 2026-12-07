@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { addedOnDay, lastAddedKind, recentBrands, type ColorSample, type Item } from '@/domain';
 import { useItems, useSaveItem, useServices, useToday } from '@/queries';
+import { useThemeColor } from '@/lib/useThemeColor';
 import { draftToNewItem, suggestName, type ItemDraft } from '../shared/itemDraft';
 import { BatchFlow } from './BatchFlow';
 import { CameraView } from './CameraView';
@@ -13,6 +14,8 @@ import styles from './snimanje.module.css';
 
 /** Obrađena slika komada, spremna za čarobnjak. */
 interface Shot {
+  /** Stalan broj snimke: čarobnjak se po njemu ponovno stvara za novu snimku, ali ne i kad se slika samo uredi. */
+  id: number;
   blob: Blob;
   url: string;
   color: ColorSample;
@@ -23,6 +26,9 @@ interface Shot {
 interface Captured {
   url: string;
 }
+
+/** Boja sustavske trake na ovom tamnom ekranu (kao --s-bg u snimanje.module.css). */
+const SCREEN_THEME_COLOR = '#141A17';
 
 /**
  * Ruta /dodaj: brzo dodavanje komada jednog za drugim.
@@ -40,6 +46,7 @@ export function SnimanjePage() {
   const today = useToday();
   const save = useSaveItem();
   const batch = useBatch();
+  useThemeColor(SCREEN_THEME_COLOR);
 
   const [captured, setCaptured] = useState<Captured | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -48,6 +55,8 @@ export function SnimanjePage() {
   const [error, setError] = useState<string | null>(null);
   /** Redni broj zadnje obrade: rezultat starije (otkazane) obrade se zanemaruje. */
   const job = useRef(0);
+  /** Broj zadnje snimke (vidi Shot.id). */
+  const shotCount = useRef(0);
 
   // Privremene adrese slika oslobađaju se čim se zamijene ili ekran nestane.
   useEffect(() => () => {
@@ -73,13 +82,25 @@ export function SnimanjePage() {
       });
       const color = await vision.dominantColor(cutout);
       if (job.current !== mine) return;
-      setShot({ blob: cutout, url: URL.createObjectURL(cutout), color, backgroundRemoved: cutout !== photo });
+      setShot({ id: ++shotCount.current, blob: cutout, url: URL.createObjectURL(cutout), color, backgroundRemoved: cutout !== photo });
       setCaptured(null);
     } catch (e) {
       if (job.current !== mine) return;
       setError(e instanceof Error ? e.message : 'Slika se nije mogla obraditi. Pokušaj ponovno.');
       setCaptured(null);
     }
+  }
+
+  /**
+   * Korisnik je ručno uredio sliku (obrisao ostatke pozadine): nova slika zamjenjuje staru, a boja se prepoznaje
+   * iznova. Vraća novu boju da čarobnjak može ažurirati nacrt ako je korisnik nije sam birao.
+   */
+  async function handlePhotoEdited(edited: Blob): Promise<ColorSample> {
+    const color = await vision.dominantColor(edited);
+    const url = URL.createObjectURL(edited);
+    // Stara adresa se oslobađa u efektu iznad čim se `shot` promijeni.
+    setShot((current) => (current ? { ...current, blob: edited, url, color, backgroundRemoved: true } : current));
+    return color;
   }
 
   /** Jedna slika ide običnim tijekom, više njih skupnim unosom. */
@@ -125,7 +146,7 @@ export function SnimanjePage() {
           {phase === 'processing' && captured && <ProcessingView previewUrl={captured.url} progress={progress} />}
           {phase === 'details' && shot && (
             <DetailsWizard
-              key={shot.url}
+              key={shot.id}
               photoUrl={shot.url}
               backgroundRemoved={shot.backgroundRemoved}
               color={shot.color}
@@ -134,6 +155,7 @@ export function SnimanjePage() {
               saving={save.isPending}
               error={error}
               onSave={(draft, after) => void handleSave(draft, after)}
+              onPhotoEdited={handlePhotoEdited}
               onRetake={backToCamera}
             />
           )}

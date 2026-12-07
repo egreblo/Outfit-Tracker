@@ -10,11 +10,6 @@
   color: var(--brand);
   font-size: 13px;
 }
-.twoCols {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 .inline {
   height: 44px;
   padding: 0 14px;
@@ -51,31 +46,6 @@
   font-weight: 600;
 }
 
-/* Boje */
-.swatches {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-}
-.swatch {
-  justify-self: center;
-  display: flex;
-  width: 44px;
-  height: 44px;
-  padding: 3px;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  background: var(--surface);
-}
-.swatch span {
-  flex: 1;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-}
-.swatch[aria-pressed='true'] {
-  border-color: var(--brand);
-}
-
 /* Slika */
 .photo {
   display: flex;
@@ -100,6 +70,13 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+/* Cijela slika je gumb koji je otvara na cijelom ekranu. */
+.previewButton {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: none;
 }
 .processing {
   position: absolute;

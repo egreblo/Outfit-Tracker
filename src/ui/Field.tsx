@@ -28,6 +28,14 @@ export function TextArea({ label, hint, ...rest }: { label: string; hint?: strin
   return <FieldShell label={label} hint={hint}>{(id) => <textarea id={id} className={`${styles.input} ${styles.textarea}`} {...rest} />}</FieldShell>;
 }
 
+/**
+ * Više polja u istom retku. Jedno uz drugo idu samo kad im ima mjesta, inače jedno ispod drugog, pa se polja
+ * (osobito datum) na uskom zaslonu nikad ne preklapaju.
+ */
+export function FieldRow({ children }: { children: ReactNode }) {
+  return <div className={styles.row}>{children}</div>;
+}
+
 /** Skupina oznaka s naslovom (za Chip-ove i sl.). */
 export function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (

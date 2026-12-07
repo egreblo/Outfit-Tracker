@@ -160,6 +160,59 @@ Za sad se uspoređuju samo boje, pa slični komadi (dvije crne majice) i slojevi
 traže potvrdu. Ako točnost nije dovoljna, sljedeći korak je usporedba izgleda (npr. vektori slika)
 umjesto same boje — mijenja se samo `rankItems` u domeni.
 
+### Pregled slike i ručno brisanje pozadine (`ui/PhotoViewer`, `ui/ImageEraser`, `lib/eraser.ts`)
+
+Dodir na sliku komada (u formi artikla i u čarobnjaku, i u skupnom unosu) otvara je preko cijelog ekrana, a odande
+se može ručno obrisati ostatak pozadine prstom. Nema novog ekrana ni rute: sve je jedna komponenta koja se
+omota oko sličice.
+
+```
+PhotoViewer     ui/    gumb-sličica + pregled preko cijelog ekrana (portal); "Uredi sliku" otvara gumicu
+ImageEraser     ui/    cijeli uređivač: canvas, gumica, veličina, poništi, zumiranje, spremanje
+useOverlay      ui/    zajedničko za preglede: Escape, zaključan klizač pozadine, fokus
+eraser.ts       lib/   ČISTA geometrija i crtanje poteza (bez React-a i DOM-a, + test)
+```
+
+`PhotoViewer` ne zna ništa o spremanju: dobije `onEdit(blob)`, pričeka ga i zatvori se. Tko ga koristi, odlučuje
+što znači "slika je uređena":
+
+| Mjesto | Što radi `onEdit` |
+|---|---|
+| Čarobnjak (`SnimanjePage.handlePhotoEdited`) | zamijeni sliku snimke i vrati novu prepoznatu boju; čarobnjak se **ne** ponovno stvara pa unos ostaje gdje je bio (`Shot.id` je stabilan ključ) |
+| Skupni unos (`useBatch.editPhoto`) | isto, ali za sliku trenutnog komada; vodi se kao uklonjena pozadina |
+| Forma artikla, **spremljeni** artikl | odmah sprema novu sliku (`useSaveItem`) i briše staru; ostale nespremljene izmjene u formi ostaju |
+| Forma artikla, **nova** slika | samo zamijeni sliku koja se sprema s artiklom |
+
+**Kako gumica radi.** Izvorna slika ostaje u memoriji kao `ImageBitmap`, a svaki potez je zapis
+`{ veličina, točke }` (veličina u pikselima *slike*, ne zaslona). Crtanje je `destination-out` (briše piksele), a
+**poništi** samo izbaci zadnji potez i iznova nacrta sliku s preostalima. Zato nema ograničenja broja poništavanja
+i nikad se ne troši memorija na kopije slike. Veličina gumice se bira na zaslonu (kružić ostaje iste veličine pri
+zumiranju), a `brushSizeInImage` je preračuna u piksele slike. Dva prsta zumiraju i pomiču (`pinch`), drugi prst
+prekida potez koji je upravo počeo; kotačić miša zumira na računalu. Pri spremanju se prozirni rubovi odrežu
+(`visibleBounds` + `padBounds`) i slika ide kao WebP (`image/webp`, kvaliteta 0.9). Spremljena slika dobije novi ključ
+(`<uuid>.webp`), a `useSaveItem` briše staru, pa u pohrani ne ostaju "siročad".
+
+Sve se događa u pregledniku (canvas), bez ML-a i bez poslužitelja, pa je besplatno i radi bez mreže.
+
+### Rubovi ekrana na mobitelu (`ui/base.css`, `ui/Page.module.css`, `ui/TabBar.module.css`)
+
+PWA se prikazuje ispod/iznad "ureza" i trake sustava, pa se pazi na tri stvari (sve su standardne CSS/HTML mogućnosti,
+bez posebnog koda za uređaj):
+
+- **Pozadina iza sadržaja.** `html` ima izričitu pozadinu (`--canvas`, u `base.css`; na širokom ekranu ju mijenja
+  `app/app.css`). Pri "povlačenju preko ruba" (iOS) vidi se pozadina `html`-a, a ne `body`-ja, pa bi inače bila bijela.
+  `color-scheme: light` (CSS i `<meta name="color-scheme">`) sprječava da preglednik sam potamni formu.
+- **Traka sustava na vrhu.** `viewport-fit=cover` u `index.html` pušta sadržaj ispod trake, pa `Page` dodaje
+  `env(safe-area-inset-top)` gornjem razmaku i crta neprozirni pokrivač iste visine (`.page::before`), da se sadržaj
+  koji klizi ne vidi kroz traku sata. Boja trake je `theme-color` (`index.html` i `manifest` u `vite.config.ts`,
+  oba krem); ekrani s tamnom pozadinom (kamera) je privremeno mijenjaju kukom `lib/useThemeColor.ts`.
+- **Donja navigacija.** `TabBar` ima malen razmak (`4px 8px max(8px, env(safe-area-inset-bottom))`) i tipke od 48px.
+  Visina trake je u `--tabbar-height` (`base.css`), a `Page` je koristi za donji razmak sadržaja. Mijenjaš li
+  razmak ili visinu tipki, promijeni i tu varijablu.
+
+Ovo se ne može provjeriti u računalnom pregledniku (ondje je `env(safe-area-inset-*)` nula), nego na stvarnom
+uređaju.
+
 ## Recepti: "kako dodati…"
 
 **Novu vrstu odjeće (npr. "pregača")**
@@ -195,6 +248,33 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
    odlučuje za koje vrste vrijedi); po potrebi dodaj oznaku u `summaryChips()`; dopiši test.
 2. `features/snimanje/WizardSteps.tsx`: komponenta koraka (dobiva vrijednosti i funkcije za promjenu).
 3. `features/snimanje/DetailsWizard.tsx`: jedan red `{step === '…' && <…Step … />}`.
+
+**Omogućiti povećanje i uređivanje slike na novom mjestu**
+1. Omotaj sličicu: `<PhotoViewer className={…} src={url} alt="…" onEdit={handleEdit}><img src={url} alt="" /></PhotoViewer>`
+   (`ui/PhotoViewer.tsx`). Bez `onEdit` slika se samo povećava, a "Uredi sliku" se ne nudi.
+2. `handleEdit(blob)` zamijeni sliku onako kako to to mjesto već zna (stanje ekrana ili `useSaveItem`). Ako baci
+   grešku, prikaže se u uređivaču i on ostaje otvoren. Primjeri: `ArtiklForm.handlePhotoEdited`, `SnimanjePage.handlePhotoEdited`.
+3. `className` neka daje samo veličinu, zaobljenost i pozadinu sličice: gumb unutra ta svojstva ne postavlja, pa se
+   klase ne tuku (redoslijed CSS modula nije zajamčen).
+
+**Podesiti gumicu ili spremanje uređene slike**
+- Najmanja, najveća i početna veličina gumice: `BRUSH` u `lib/eraser.ts`; najveće zumiranje: `MAX_SCALE`.
+- Najveća stranica slike u uređivaču (štedi memoriju na mobitelu): `MAX_WORKING_SIDE`.
+- Odrezivanje prozirnog ruba pri spremanju: `VISIBLE_ALPHA` (što se smatra prozirnim) i `TRIM_PADDING` (rub oko komada).
+- Format i kvaliteta spremljene slike: `toBlob(…, 'image/webp', 0.9)` u `ui/ImageEraser.tsx`. Tekstovi uređivača su ondje.
+- Geometrija (zumiranje, preračunavanje dodira u piksele slike) je čista i ima test: `lib/eraser.test.ts`.
+
+**Polja u dva stupca** (npr. datum kupnje + trgovina): koristi `FieldRow` iz `ui/Field.tsx`, ne vlastiti
+`grid-template-columns`. Polje za datum na iOS-u zna ignorirati zadanu širinu i izlaziti iz stupca pa se preklapa sa
+susjednim poljem (tako je bilo kod "Datum kupnje" i "Trgovina"); `FieldRow` zato složi polja jedno ispod drugog kad nema
+dovoljno mjesta, a `Field` ujednači izgled polja (`appearance: none`, `min-width: 0`).
+
+**Promijeniti boje koje se nude pri odabiru boje**
+1. `domain/vocabulary.ts`: `COLOR_NAMES`; `domain/colors.ts`: `PALETTE` (heks vrijednost); `i18n/hr.ts`: `colorLabel`
+   (TypeScript ne da dalje dok nešto nedostaje).
+2. `ui/ColorPicker.tsx` sam prikaže sve boje, i u formi artikla i u čarobnjaku (ondje s nazivima, `showNames`), pa se
+   UI ne dira. Promjena boje u nacrtu ide kroz `withColor` u `features/shared/itemDraft.ts` (postavi oznaku i nijansu),
+   a predloženi naziv komada (`suggestName`, npr. "Kapa (crvena)") uvijek slijedi boju.
 
 **Podesiti ili zamijeniti prepoznavanje outfita**
 - Osjetljivost ("siguran" prijedlog, kazne za sporedne boje, najmanja površina dijela): konstante na vrhu `domain/recognition.ts` (+ testovi).
@@ -238,7 +318,7 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
 - `domain/*.test.ts` — logika (najvažniji testovi, brzi, bez preglednika).
 - `data/local/repositories.test.ts` — lokalna baza (lažni IndexedDB).
 - `data/supabase/mappers.test.ts`, `services/**/*.test.ts` — mapiranje i usluge.
-- `features/**/*.test.ts` — čista logika ekrana (nacrt predmeta, koraci čarobnjaka, stanje skupnog unosa), `lib/*.test.ts` — formatiranje i geometrija kamere.
+- `features/**/*.test.ts` — čista logika ekrana (nacrt predmeta, koraci čarobnjaka, stanje skupnog unosa), `lib/*.test.ts` — formatiranje, geometrija kamere i gumice za brisanje pozadine (`eraser.test.ts`).
 - `domain/kindGuess.test.ts`, `services/vision/zeroShot.test.ts`, `services/vision/kindEmbeddings.test.ts` — procjena vrste
   (matematika i provjera da su otisci opisa ažurni). Sam model se ne testira automatski, nego u pregledniku.
 - Ekrani se zasad provjeravaju ručno; kad dođe vrijeme, dodaj Playwright.
@@ -253,6 +333,8 @@ umjesto same boje — mijenja se samo `rankItems` u domeni.
   protokolom poruka; `workerClient.ts` je zajednički "klijent" koji ih lijeno pokreće. Modeli se preuzimaju pri prvom korištenju
   (~44 MB, ~28 MB odnosno ~43 MB) i pamte u pregledniku. Licence modela su u README-u.
 - **Kamera uživo** traži https (ili localhost) i dopuštenje korisnika; ako nije dostupna, okidač otvara kameru uređaja (`<input capture>`).
+- **Uređivanje slike je u pregledniku** (canvas, `lib/eraser.ts`): bez ML-a i bez poslužitelja. Uređena slika zamjenjuje staru
+  (nova je WebP s novim ključem, stara se briše), a izvornik se ne čuva — poništiti se može samo dok je uređivač otvoren.
 - **Datumi** su tekst `"YYYY-MM-DD"` (lokalni dan), a "danas" se funkcijama domene uvijek prosljeđuje — zato su deterministične.
 - **Cijene** su cijeli brojevi u centima (nema grešaka zaokruživanja).
 - **Statistika se ne sprema** u bazu: računa se iz predmeta i nošenja (jedan izvor istine).

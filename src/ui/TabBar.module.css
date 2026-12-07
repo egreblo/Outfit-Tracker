@@ -7,12 +7,17 @@
   width: min(100%, var(--column-max));
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+  /*
+   * Po uputama za donje trake (iOS: 49 pt sadržaja iznad sigurnog ruba s kućnim indikatorom; Material: bez
+   * dodatnog razmaka): pločice sjede odmah iznad sigurnog ruba, a pozadina trake ide do samog dna ekrana.
+   * Uređaji bez sigurnog ruba dobivaju mali razmak od 8 px. Visina sadržaja je u --tabbar-height (base.css).
+   */
+  padding: 4px 8px max(8px, env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid #e3e1da;
 }
 .tab {
-  min-height: 52px;
+  min-height: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;

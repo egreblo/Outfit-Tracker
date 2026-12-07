@@ -9,6 +9,7 @@ import {
   PALETTE,
   defaultsForKind,
   type ColorName,
+  type ColorRef,
   type Condition,
   type Fit,
   type GarmentKind,
@@ -92,6 +93,11 @@ export function draftFromItem(item: Item): ItemDraft {
 export function applyKind(draft: ItemDraft, kind: GarmentKind): ItemDraft {
   const d = defaultsForKind(kind);
   return { ...draft, kind, styleVariant: d.styleVariant, seasons: d.seasons, tempBands: d.tempBands, waterproof: d.waterproof };
+}
+
+/** Boja komada: oznaka i nijansa (nijansa prepoznata sa slike ili iz palete, vidi colorRef). */
+export function withColor(draft: ItemDraft, color: ColorRef): ItemDraft {
+  return { ...draft, colorName: color.name, colorHex: color.hex };
 }
 
 /** "20", "20,5", "20.50", "€ 20" -> cente; neispravan unos -> null. */

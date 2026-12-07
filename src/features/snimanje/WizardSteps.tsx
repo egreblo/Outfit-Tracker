@@ -18,7 +18,7 @@ import {
 } from '@/domain';
 import { conditionLabel, fitLabel, kindCategoryLabel, kindLabel } from '@/i18n/hr';
 import { Chip } from '@/ui/Chip';
-import { TextField } from '@/ui/Field';
+import { FieldRow, TextField } from '@/ui/Field';
 import { Icon, type IconName } from '@/ui/Icon';
 import { GarmentPreview } from '@/ui/silhouette/GarmentPreview';
 import { parsePriceToCents } from '../shared/itemDraft';
@@ -253,10 +253,10 @@ export function PriceStep({ price, purchasedOn, store, onPrice, onDate, onStore 
           Cijena nije prepoznata. Upiši broj, npr. 19,90.
         </p>
       )}
-      <div className={styles.twoCols}>
+      <FieldRow>
         <TextField label="Datum kupnje" type="date" value={purchasedOn} onChange={(e) => onDate(e.target.value)} />
         <TextField label="Trgovina" placeholder="Nije obavezno" value={store} onChange={(e) => onStore(e.target.value)} />
-      </div>
+      </FieldRow>
     </>
   );
 }
